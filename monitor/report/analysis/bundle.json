@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-11-29T07:55:07.172109+00:00",
-  "generated_at_ts": 1795938907.172109,
+  "generated_at": "2026-11-30T08:59:06.209790+00:00",
+  "generated_at_ts": 1796029146.2097902,
   "lookback_hours": 24,
   "channel": "360_SCALP",
   "git_sha": "6828e99741760cb6f056fc58ae1f2f817dadfa25",
@@ -15,8 +15,8 @@
     "analysis/emission_controller.json"
   ],
   "counts": {
-    "strategy_matrix_cells": 16751,
-    "strategy_matrix_scored_cells": 6770,
+    "strategy_matrix_cells": 16877,
+    "strategy_matrix_scored_cells": 6809,
     "performance_setups": 16,
     "suppression_gates": 0
   },
@@ -32,8 +32,8 @@
       {
         "strategy": "TREND_PULLBACK_EMA@SAREXIT",
         "context_key": "ASIA/DISTRIBUTION/NORMAL/BTC_NEUTRAL",
-        "edge_r": 3.2111668996087444,
-        "n": 35,
+        "edge_r": 3.1053081579927344,
+        "n": 37,
         "verdict": "STRONG"
       },
       {
@@ -62,7 +62,7 @@
       {
         "strategy": "MOVER_TREND_PULLBACK@TUNED",
         "context_key": "ASIA/VOLATILE_EXPANSION/NORMAL/BTC_RISING",
-        "edge_r": -10.367613015275529,
+        "edge_r": -10.367053819806207,
         "n": 50,
         "verdict": "NEGATIVE"
       },

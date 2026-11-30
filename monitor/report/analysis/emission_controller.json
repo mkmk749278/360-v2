@@ -39,7 +39,7 @@
       },
       "POST_DISPLACEMENT_CONTINUATION": {
         "suppress_negative": null,
-        "min_samples": 25
+        "min_samples": 15
       },
       "TREND_PULLBACK_EMA": {
         "suppress_negative": false,
@@ -236,7 +236,7 @@
       "LIQUIDITY_SWEEP_REVERSAL|suppress_negative": 149,
       "MOVER_AVWAP_SCALP|min_samples": 1734,
       "DIVERGENCE_CONTINUATION|suppress_negative": 210,
-      "POST_DISPLACEMENT_CONTINUATION|min_samples": 273,
+      "POST_DISPLACEMENT_CONTINUATION|min_samples": 5653,
       "TREND_PULLBACK_EMA|suppress_negative": 362,
       "MOVER_AVWAP_SCALP|suppress_negative": 412,
       "QUIET_COMPRESSION_BREAK|suppress_negative": 848,
@@ -248,7 +248,7 @@
       "FAILED_AUCTION_RECLAIM|suppress_negative": 5373,
       "FUNDING_EXTREME_SIGNAL|suppress_negative": 5158
     },
-    "cycle": 5622
+    "cycle": 5665
   },
   "ledger": [
     {
@@ -1705,6 +1705,32 @@
       "ev_per_suppression_r": -0.5914507409008475,
       "n": 281,
       "routable": true
+    },
+    {
+      "strategy": "POST_DISPLACEMENT_CONTINUATION",
+      "param": "min_samples",
+      "old": 25,
+      "new": 20,
+      "applied": true,
+      "status": "PROMOTED",
+      "reason": "stable+bar+grace → promote (strong_cell_n=19)",
+      "verdict": "LOWER",
+      "ev_per_suppression_r": null,
+      "n": 19,
+      "routable": true
+    },
+    {
+      "strategy": "POST_DISPLACEMENT_CONTINUATION",
+      "param": "min_samples",
+      "old": 20,
+      "new": 15,
+      "applied": true,
+      "status": "PROMOTED",
+      "reason": "stable+bar+grace → promote (strong_cell_n=19)",
+      "verdict": "LOWER",
+      "ev_per_suppression_r": null,
+      "n": 19,
+      "routable": true
     }
   ],
   "pending": [],
@@ -1738,7 +1764,7 @@
       "suppress_negative": false
     },
     "POST_DISPLACEMENT_CONTINUATION": {
-      "min_samples": 25
+      "min_samples": 15
     },
     "TREND_PULLBACK_EMA": {
       "suppress_negative": false
