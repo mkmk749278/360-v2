@@ -4,6 +4,31 @@
 
 ---
 
+## 2026-12-01 — analyst review: no edge yet; prompt v4 proposed (Option A)
+
+Owner: *"day by day it's becoming worse … no own thinking … useless?"* Read
+live via guest `read.analyst_outcomes` (12 days, 442 setups):
+- **Not worse each day, never proven:** +37% (11-20→24, ~16/day), −93%
+  (11-25→27, ~75/day in the BTC fall), −12% (11-28→12-01, v3.2). Analyst
+  −0.16%/setup, CI [−0.38, +0.18]; market on the same setups −0.11%.
+- **Its judgements carry no information:** BTC 4h Brier 0.637 vs base 0.615,
+  12h 0.607 vs 0.586, p_target 0.218 vs 0.213, size active −0.12% vs passed
+  −0.10%. Filled limits −0.26%; unfilled ones would have won 75% at market
+  (selected — a warning about resting entries, not direction skill).
+- **Reading (inferred):** v3.2's rulebook (base-rate anchoring, regime/size
+  tables, a plan every hour) pushes it toward the engine's statistics.
+- **Owner chose Option A** (replace the prompt on the one hourly task; no
+  budget for a second agent session). **This PR:** `by_prompt_version` in
+  `read.analyst_outcomes` (analyst / market / fixed_rule per version, day
+  CIs, day span; unstamped plans their own bucket) and `prompt_version` on
+  `read.analyst_plans`. Prompt v4 ("trader": stand-aside default, ≤2 active
+  a day, a named edge per trade, no anchoring, no resting limits) is in
+  `docs/ANALYST_PROMPT_V4_2026_12_01.md`. **OPEN — owner action:** paste it
+  into the scheduled task on the other account after this deploys.
+  Decision at 30 days, read off `by_prompt_version`.
+- **Could not verify** that v3.2 plans carry `prompt_version` — the read did
+  not expose it until this PR. Check `read.analyst_plans` after deploy.
+
 ## OPEN 2026-11-28 — live candles drop quote volume and the taker split
 
 `HistoricalDataStore.update_candle` (the WebSocket path) appends `open, high,
