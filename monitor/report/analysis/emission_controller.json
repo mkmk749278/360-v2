@@ -80,9 +80,9 @@
         "HOLD"
       ],
       "FAILED_AUCTION_RECLAIM|suppress_negative": [
-        "DROP",
-        "DROP",
-        "DROP"
+        "SKIP",
+        "SKIP",
+        "SKIP"
       ],
       "FAILED_AUCTION_RECLAIM|min_samples": [
         "HOLD",
@@ -248,7 +248,7 @@
       "FAILED_AUCTION_RECLAIM|suppress_negative": 5373,
       "FUNDING_EXTREME_SIGNAL|suppress_negative": 5158
     },
-    "cycle": 5665
+    "cycle": 5721
   },
   "ledger": [
     {

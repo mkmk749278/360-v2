@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-11-30T08:59:06.209790+00:00",
-  "generated_at_ts": 1796029146.2097902,
+  "generated_at": "2026-12-01T16:34:23.429667+00:00",
+  "generated_at_ts": 1796142863.4296672,
   "lookback_hours": 24,
   "channel": "360_SCALP",
-  "git_sha": "6828e99741760cb6f056fc58ae1f2f817dadfa25",
+  "git_sha": "54e7688dd1957a059263e3771cafa95dc9af9049",
   "source": "vps-monitor/analysis_bundle",
   "note": "Secretless engine dead-drop. Live tunable values + profit exit-replay come from ops GET /api/v1/analysis-bundle (they need the ops-only simulator).",
   "artifacts": [
@@ -15,8 +15,8 @@
     "analysis/emission_controller.json"
   ],
   "counts": {
-    "strategy_matrix_cells": 16877,
-    "strategy_matrix_scored_cells": 6809,
+    "strategy_matrix_cells": 17016,
+    "strategy_matrix_scored_cells": 6892,
     "performance_setups": 16,
     "suppression_gates": 0
   },
@@ -32,8 +32,8 @@
       {
         "strategy": "TREND_PULLBACK_EMA@SAREXIT",
         "context_key": "ASIA/DISTRIBUTION/NORMAL/BTC_NEUTRAL",
-        "edge_r": 3.1053081579927344,
-        "n": 37,
+        "edge_r": 3.1162919067840744,
+        "n": 38,
         "verdict": "STRONG"
       },
       {
@@ -62,7 +62,7 @@
       {
         "strategy": "MOVER_TREND_PULLBACK@TUNED",
         "context_key": "ASIA/VOLATILE_EXPANSION/NORMAL/BTC_RISING",
-        "edge_r": -10.367053819806207,
+        "edge_r": -10.397202639755106,
         "n": 50,
         "verdict": "NEGATIVE"
       },
