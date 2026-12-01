@@ -1504,6 +1504,52 @@ def _cell(*fields: str) -> Callable[[Dict[str, Any]], Optional[str]]:
     return key
 
 
+#: A plan submitted without ``prompt_version`` (prompts before it was asked
+#: for). Its own bucket: folding it into a named version would credit that
+#: prompt with setups it never wrote.
+UNSTAMPED_VERSION = "unstamped"
+
+
+def by_prompt_version(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Realized per setup posted, per prompt version, with day-clustered CIs.
+
+    A prompt change is a new population (2026-12-01, owner chose to replace
+    the prompt on the one hourly task rather than run two agents). So each
+    version gets its own result for the analyst arm and for the market and
+    fixed-rule arms on the SAME setups, each with a 95% interval from
+    resampling whole days. The span of days is published beside it, because
+    two versions judged on different days are also judged on different
+    markets: compare each version against its own market arm first, and
+    only then versions against each other.
+    """
+    groups: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
+    for r in rows:
+        if r["arm"] not in SPLIT_ARMS:
+            continue
+        if r["status"] != "resolved" or r.get("net_pct") is None or blend_defect(r):
+            continue
+        v = r.get("s_prompt_version") or UNSTAMPED_VERSION
+        groups.setdefault(str(v), {}).setdefault(r["arm"], []).append(r)
+    out: Dict[str, Any] = {}
+    for v in sorted(groups):
+        cell: Dict[str, Any] = {}
+        days: set = set()
+        for arm in SPLIT_ARMS:
+            pairs = [(_day(r.get("s_submitted_at")), x) for r in groups[v].get(arm) or []
+                     if (x := realized_pct(r)) is not None]
+            days.update(d for d, _ in pairs if d is not None)
+            summ = {k: x for k, x in _arm_summary([x for _, x in pairs]).items()
+                    if k != "without_top_1pct"}
+            cell[arm] = {**summ, "day_clustered": _day_ci(pairs)}
+        a = groups[v].get("analyst") or []
+        cell["first_day"] = min(days) if days else None
+        cell["last_day"] = max(days) if days else None
+        cell["n_days"] = len(days)
+        cell["thin"] = len(a) < SPLIT_MIN_N
+        out[v] = cell
+    return out
+
+
 def _judgement(path: str, analyst_rows: List[Dict[str, Any]]) -> Dict[str, Any]:
     """Phase 3: size, the BTC forecast, and stop diagnostics."""
     from src import analyst_judgement as J
@@ -1536,7 +1582,7 @@ def summary(path: Optional[str] = None, now: Optional[float] = None) -> Dict[str
             "SELECT w.*, s.submitted_at AS s_submitted_at, s.entries_json AS s_entries, "
             "s.side AS s_side, s.archetype AS s_archetype, p.bias AS s_bias, "
             "COALESCE(s.entry_type, 'pullback') AS s_entry_type, s.size AS s_size, "
-            "s.entry_dist_atr AS s_entry_dist_atr "
+            "s.entry_dist_atr AS s_entry_dist_atr, p.prompt_version AS s_prompt_version "
             "FROM walks w LEFT JOIN setups s ON s.setup_id = w.setup_id "
             "LEFT JOIN plans p ON p.plan_id = s.plan_id")]
     finally:
@@ -1552,6 +1598,7 @@ def summary(path: Optional[str] = None, now: Optional[float] = None) -> Dict[str
             "by_setup": _by_setup(rows, _cell("s_archetype", "s_side")),
             "by_bias": _by_setup(rows, _cell("s_bias", "s_side")),
             "by_entry_type": _by_setup(rows, _cell("s_entry_type", "s_side")),
+            "by_prompt_version": by_prompt_version(rows),
             "judgement": _judgement(path, analyst_rows),
             "calibration": _calibration(path),
             "active_book": book(frows, now),

@@ -304,3 +304,41 @@ def test_summary_splits_by_setup_type_and_bias_with_controls_on_the_same_rows(
     assert miss["analyst"]["avg_net_pct"] == 0.0, "an unfilled limit earns 0.00%"
     assert miss["analyst_fill_rate"] == 0.0 and miss["analyst_filled_avg_net_pct"] is None
     assert set(res["by_bias"]) == {"neutral|long", "neutral|short"}
+
+
+def test_summary_splits_by_prompt_version_and_keeps_unstamped_apart(
+        tmp_path, monkeypatch):
+    """A prompt change on the one hourly task is a new population (owner,
+    2026-12-01: replace the prompt rather than run a second agent). Each
+    version gets its own analyst result with the controls on the same setups;
+    a plan with no version is 'unstamped', never folded into a named one."""
+    led = _ledger_with(tmp_path, monkeypatch, [
+        ("p:0", "long", [(99.0, 1.0)], 97.0, [103.0, 105.0]),   # fills, hits TP1
+        ("p:1", "short", [(110.0, 1.0)], 112.0, [105.0]),        # never reached
+    ])
+    con = led._connect()
+    with con:
+        con.execute("INSERT INTO plans (plan_id, submitted_at, bias, notes, prompt_version) "
+                    "VALUES ('q', ?, 'neutral', 'n', 'v4-test')", (T0,))
+        con.execute("UPDATE setups SET plan_id='q' WHERE setup_id='p:1'")
+        con.execute("UPDATE setups SET expires_at=? WHERE status='accepted'", (T0 + 600,))
+    con.close()
+    st = HistoricalDataStore()
+    for i, b in enumerate([(100, 100.5, 99.5, 100), (100, 100, 98.8, 99.2),
+                           (99.5, 103.5, 99.4, 103)]):
+        st.update_candle("X", "5m", {"open": b[0], "high": b[1], "low": b[2], "close": b[3],
+                                     "volume": 1, "open_time": (T0 + 300 * i) * 1000})
+    eng = type("E", (), {"data_store": st})()
+    W.step(eng, now=NOW)
+    res = diag_catalog.run("read.analyst_outcomes", eng, {})["result"]
+    bv = res["by_prompt_version"]
+    assert set(bv) == {W.UNSTAMPED_VERSION, "v4-test"}
+    old, new = bv[W.UNSTAMPED_VERSION], bv["v4-test"]
+    assert old["analyst"]["n"] == 1 and old["analyst"]["avg_net_pct"] > 0
+    assert new["analyst"]["n"] == 1 and new["analyst"]["avg_net_pct"] == 0.0
+    for cell in (old, new):
+        assert set(W.SPLIT_ARMS) <= set(cell)
+        assert cell["thin"] is True and cell["n_days"] == 1
+        assert cell["analyst"]["day_clustered"]["reason"].startswith("fewer than")
+    plans = led.recent(5)["plans"]
+    assert {p["prompt_version"] for p in plans} == {None, "v4-test"}
