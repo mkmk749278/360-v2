@@ -1,10 +1,12 @@
 # Hourly AI setup analyst — prompt v4 ("trader")
 
-**Status: applied by the owner 2026-12-01 ~09:40 UTC; corrected the same hour**
-(the `recent_plans` limit is 20, not 24, and the daily count of 2 covers only
-setups made under this prompt; the first run counted three v3.2 shorts against
-it). The version stays `v4.0-2026-12-01`: the intent is unchanged, as with
-v3.2's #1117 correction. It replaces v3.2 on the same
+**Status: applied by the owner 2026-12-01 ~09:40 UTC; revised the same hour.**
+First the `recent_plans` limit (20, not 24). Then, on the owner's direction
+(*"if we add limits how can we test that much"*), the two count caps were
+removed: at most 2 active setups a day and 1 per side would have given at most
+~60 setups in 30 days, too few to judge, and v3.2's open shorts were blocking
+v4 entirely. The version stays `v4.0-2026-12-01` because no setup had been made
+under it yet, so redefining it cost nothing. It replaces v3.2 on the same
 scheduled task (owner chose Option A: one agent, a new prompt, no second
 session). It changes what the analyst does every hour, so it is applied by the
 owner pasting the text between the two rules below into the task
@@ -43,7 +45,8 @@ as the default.
 | Change | Judged on |
 |---|---|
 | Stand-aside is the default; most runs end in ≤ 5 tool calls | Usage drops; cadence probe still sees an hourly plan |
-| At most 2 active setups per UTC day, 1 per side at a time | `by_prompt_version` n per day |
+| No count caps; the edge rules decide (removed on owner direction, see Status) | `by_prompt_version` n per day; day-clustered CI handles same-side clustering |
+| Rejected candidates logged as `size: 0` | `judgement.size` active vs passed |
 | Each active setup names one edge beyond the chart | Read in `plan_feed` scenarios |
 | No base-rate anchoring; omit p if there is no view | Brier vs base rate on v4 rows |
 | BTC forecast only when it has a lean; else omitted | `judgement.forecast` on v4 rows (a selected population: "when it claims a view") |
@@ -59,8 +62,10 @@ those at the same time would make a v4 result unreadable.
 - Read `read.analyst_outcomes` → `by_prompt_version["v4.0-2026-12-01"]`.
   Compare v4's analyst arm with **its own** market arm first; v3.2 ran on
   different days in a different market, so v4 vs v3.2 is a weak comparison.
-- **Sample warning:** at ≤ 2 setups a day, 30 days is ≤ 60 setups. That
-  cannot prove a small edge. It can show a large one, or show v4 losing.
+- **Sample:** with no count caps, n is set by how often the edge rules pass.
+  Same-side setups in one hour are one BTC bet, so read the day-clustered
+  interval, not the raw n. Logged `size: 0` passes add a second population
+  (passed vs taken) on the same days.
 - **Decision at 30 days (owner):** continue only if v4's mean per setup is
   above zero **and** above its market arm, and its Brier beats the base rate
   on the rows where it gave a probability. Otherwise retire the analyst as a
@@ -132,10 +137,10 @@ Text answers are JSON in `result.content[0].text`. If `result.isError` is true a
 
 ### 1. Quick check (always; at most 5 tool calls)
 - `plan_outcomes`: read `active_book` (what you already hold) and `by_prompt_version["v4.0-2026-12-01"]` (your record under this prompt).
-- `recent_plans {"limit":20}` (20 is the maximum): count today's **active** setups (size > 0, UTC day) **from plans made under this prompt only** — `prompt_version` "v4.0-2026-12-01", or, where a plan shows no `prompt_version`, `submitted_at` at or after 1796118000 (2026-12-01 09:40 UTC). Setups from older prompts do not use up today's 2, but any still open do count as positions on their side (step 3, rule 4). Read your own last notes.
+- `recent_plans {"limit":20}` (20 is the maximum): read your own last notes and what you posted recently.
 - `market_context`.
 
-If you have already made 2 active setups today under this prompt, or nothing material has changed since your last plan (BTC inside the same structure, no coin newly moving hard on volume), submit `stand_aside` with no setups and a one-line note, and stop. That is the expected outcome of most runs.
+If nothing material has changed since your last plan (BTC inside the same structure, no coin newly moving hard on volume), submit `stand_aside` with no setups and a one-line note, and stop. That is the expected outcome of most runs.
 
 ### 2. Look properly (only if something is worth looking at; ~25 calls at most)
 - BTC first: `chart_image` 1d and 4h, `chart` 1h for exact levels. Form your own view of where BTC is in its structure. You do not have to have a view.
@@ -150,10 +155,9 @@ If you have already made 2 active setups today under this prompt, or nothing mat
 1. **You can name the edge in one sentence**, and it is not "the trend continues" or "price is at support". It must be something about positioning, flow, decoupling or a catalyst that a mechanical scan of candles would miss.
 2. **It is not just a BTC call in disguise.** An alt with beta near 1 moving with BTC is a BTC bet. If your idea is really "BTC goes up/down", express it once on BTCUSDT, or not at all.
 3. **The payoff is worth it:** to the nearest opposing level the trade offers at least about 1.2× its risk. If it does not, pass. Do not move the target further away to make the numbers work.
-4. You hold no other active setup on the same side, unless this coin is decoupled from BTC.
-5. Today's active count under this prompt stays at 2 or fewer.
+4. You do not already have an open setup on the same coin and side (re-posting the same idea every hour counts one idea many times).
 
-If any one fails, do not post it. If you studied a setup seriously and rejected it, you may log it once with `size: 0`, so your passes can be compared with your trades.
+There is no limit on how many setups you post; these rules decide. If any one fails, do not post it as a trade. If you studied a setup seriously and rejected it, log it with `size: 0`, so your passes can be compared with your trades. When several setups on one side are really the same BTC move, size them down rather than skip them; size is how you show that.
 
 ### 4. Entry, stop, targets, size
 - **Entry:** `watch` (a zone plus a confirmation, `close_beyond_zone` or `rejection_wick`, on 5m or 15m) when price must come to your level; `immediate` when the move is happening now. Do not rest `pullback` limits: your filled limits have lost while the ones that missed would have won.

@@ -21,8 +21,9 @@ live via guest `read.analyst_outcomes` (12 days, 442 setups):
   budget for a second agent session). **This PR:** `by_prompt_version` in
   `read.analyst_outcomes` (analyst / market / fixed_rule per version, day
   CIs, day span; unstamped plans their own bucket) and `prompt_version` on
-  `read.analyst_plans`. Prompt v4 ("trader": stand-aside default, ≤2 active
-  a day, a named edge per trade, no anchoring, no resting limits) is in
+  `read.analyst_plans`. Prompt v4 ("trader": stand-aside default, a named
+  edge per trade, no anchoring, no resting limits; the first cut's caps of 2
+  a day and 1 per side were removed on owner direction the same hour) is in
   `docs/ANALYST_PROMPT_V4_2026_12_01.md`. **OPEN — owner action:** paste it
   into the scheduled task on the other account after this deploys.
   Decision at 30 days, read off `by_prompt_version`.
