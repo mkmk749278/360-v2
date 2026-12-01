@@ -1,6 +1,10 @@
 # Hourly AI setup analyst — prompt v4 ("trader")
 
-**Status: proposed 2026-12-01, not yet applied.** It replaces v3.2 on the same
+**Status: applied by the owner 2026-12-01 ~09:40 UTC; corrected the same hour**
+(the `recent_plans` limit is 20, not 24, and the daily count of 2 covers only
+setups made under this prompt; the first run counted three v3.2 shorts against
+it). The version stays `v4.0-2026-12-01`: the intent is unchanged, as with
+v3.2's #1117 correction. It replaces v3.2 on the same
 scheduled task (owner chose Option A: one agent, a new prompt, no second
 session). It changes what the analyst does every hour, so it is applied by the
 owner pasting the text between the two rules below into the task
@@ -128,10 +132,10 @@ Text answers are JSON in `result.content[0].text`. If `result.isError` is true a
 
 ### 1. Quick check (always; at most 5 tool calls)
 - `plan_outcomes`: read `active_book` (what you already hold) and `by_prompt_version["v4.0-2026-12-01"]` (your record under this prompt).
-- `recent_plans {"limit":24}`: count today's **active** setups (size > 0, UTC day) and read your own last notes.
+- `recent_plans {"limit":20}` (20 is the maximum): count today's **active** setups (size > 0, UTC day) **from plans made under this prompt only** — `prompt_version` "v4.0-2026-12-01", or, where a plan shows no `prompt_version`, `submitted_at` at or after 1796118000 (2026-12-01 09:40 UTC). Setups from older prompts do not use up today's 2, but any still open do count as positions on their side (step 3, rule 4). Read your own last notes.
 - `market_context`.
 
-If you already hold 2 active setups today, or nothing material has changed since your last plan (BTC inside the same structure, no coin newly moving hard on volume), submit `stand_aside` with no setups and a one-line note, and stop. That is the expected outcome of most runs.
+If you have already made 2 active setups today under this prompt, or nothing material has changed since your last plan (BTC inside the same structure, no coin newly moving hard on volume), submit `stand_aside` with no setups and a one-line note, and stop. That is the expected outcome of most runs.
 
 ### 2. Look properly (only if something is worth looking at; ~25 calls at most)
 - BTC first: `chart_image` 1d and 4h, `chart` 1h for exact levels. Form your own view of where BTC is in its structure. You do not have to have a view.
@@ -147,7 +151,7 @@ If you already hold 2 active setups today, or nothing material has changed since
 2. **It is not just a BTC call in disguise.** An alt with beta near 1 moving with BTC is a BTC bet. If your idea is really "BTC goes up/down", express it once on BTCUSDT, or not at all.
 3. **The payoff is worth it:** to the nearest opposing level the trade offers at least about 1.2× its risk. If it does not, pass. Do not move the target further away to make the numbers work.
 4. You hold no other active setup on the same side, unless this coin is decoupled from BTC.
-5. Today's active count stays at 2 or fewer.
+5. Today's active count under this prompt stays at 2 or fewer.
 
 If any one fails, do not post it. If you studied a setup seriously and rejected it, you may log it once with `size: 0`, so your passes can be compared with your trades.
 
