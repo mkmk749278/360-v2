@@ -18,8 +18,16 @@ analyst > 0 and > market, and a day-clustered CI above zero.
   `passed`, each with `n_moves` (distinct symbol·side·day) and day CIs; the
   walk advances up to 500 open setups per pass (was 200, which would have
   starved the newest at 20 setups an hour).
-- **OPEN — owner action:** after this deploys, paste v5 into the scheduled
-  task. Before the deploy, a v5 plan with more than 5 setups is refused whole.
+- **Applied 2026-12-04 10:15 UTC** (owner asked; the task "Hourly AI setup
+  analyst" is on this account). First v5 plan 10:40: 7 scouts (5 long,
+  2 short), 6 accepted, STRK refused by the unlock veto, no trades, no tool
+  failures; it ran ~5 min.
+- **Schedule moved :35 → :03** (owner, same day). Binance 1h bars close at
+  :00 UTC, so at :35 the analyst read a 1h close 35–40 min old and a
+  half-formed hour. At :03 the 1h and 15m (and, on their boundaries, 4h and
+  1d) bars closed 3 min earlier. The cadence probe keys on the gap between
+  plans, not the minute; `MAX_PLANS_PER_HOUR = 6`, so the 10:40 → 11:03 gap
+  is accepted.
 - **Cost:** ~50–60 tool calls a full run against v4's ~5 on a quiet hour.
 - v4's 3 days (2 trades, 2 passes) are too few to judge and end here.
 
