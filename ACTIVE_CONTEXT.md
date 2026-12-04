@@ -4,6 +4,26 @@
 
 ---
 
+## 2026-12-04 — analyst v4 live; its decision metric pooled passes with trades
+
+Read live through the analyst's `/mcp` tools (guest session):
+- **v4 is running.** Its first stamped setup is 12-03 06:37 UTC. The last
+  20 plans (12-03 11:36 → 12-04 06:36) are hourly with no gaps, and 19 of
+  them stood aside. 4 setups since the switch.
+- **Defect, fixed in this PR:** `by_prompt_version` pooled `size: 0` passes
+  with sized trades. v4 logs every studied-and-rejected setup at size 0, and
+  the 30-day v4 decision reads this field. v4's first day read +0.01%/setup:
+  its 2 trades averaged −1.31% and its 2 passes +1.34%. v3.2 was barely
+  moved (taken −0.07%, passes −0.06%). The arms now cover taken setups only
+  (size > 0, or no size stated before v3.2). Passes are under `passed`.
+- **v4 so far (n=2 trades, nothing to conclude):** BTC long at 0.5 size, stopped
+  −2.63%; STRK short at 0.5, never filled. The 30-day read needs ~1 setup/day
+  to hold; at the current stand-aside rate it will be thin. Check
+  `by_prompt_version["v4.0-2026-12-01"].analyst.n` before reading a mean.
+- **The cumulative gap 12-01 09:38 → 12-03 06:37** has no accepted setups;
+  `recent_plans` caps at 20, so whether v3.2 stood aside or the task did not
+  run is not visible from here.
+
 ## 2026-12-01 — analyst review: no edge yet; prompt v4 proposed (Option A)
 
 Owner: *"day by day it's becoming worse … no own thinking … useless?"* Read
