@@ -4,6 +4,25 @@
 
 ---
 
+## 2026-12-04 — analyst prompt v5: scout every move, trade only what earns it
+
+Owner: *"find all the moves as much as we can … as AI it can do a lot more
+than a human."* Agreed on breadth, not on more trades (v2's ~75 trades a day
+lost −0.48%/setup). Prompt v5 (`docs/ANALYST_PROMPT_V5_2026_12_04.md`): every
+hour, log up to 15 credible moves at `size: 0` (scouts), longs and shorts on
+any universe pair, with real levels; trades keep v4's edge rules, or a type
+(`archetype|side`) is promoted once its scouts show ≥ 20 distinct moves,
+analyst > 0 and > market, and a day-clustered CI above zero.
+- **Engine, this PR:** `MAX_SCOUTS = 15` size-0 setups per plan beside the 5
+  sized ones; `by_prompt_version` gains `by_setup` for taken and for
+  `passed`, each with `n_moves` (distinct symbol·side·day) and day CIs; the
+  walk advances up to 500 open setups per pass (was 200, which would have
+  starved the newest at 20 setups an hour).
+- **OPEN — owner action:** after this deploys, paste v5 into the scheduled
+  task. Before the deploy, a v5 plan with more than 5 setups is refused whole.
+- **Cost:** ~50–60 tool calls a full run against v4's ~5 on a quiet hour.
+- v4's 3 days (2 trades, 2 passes) are too few to judge and end here.
+
 ## 2026-12-04 — analyst v4 live; its decision metric pooled passes with trades
 
 Read live through the analyst's `/mcp` tools (guest session):

@@ -1034,8 +1034,15 @@ _REQUIRED_ARMS_SQL = (
     " THEN 1 ELSE 0 END)")
 
 
+#: Setups advanced per walk pass (every 5 min), oldest first. 200 starved the
+#: newest once prompt v5 allowed 20 setups an hour (5 sized + 15 scouts): a
+#: watch lives up to 6h and its walk 12h more, so up to ~360 can be owed a
+#: verdict at once. Local candles and SQLite only; no exchange or Firestore.
+STEP_MAX_SETUPS = 500
+
+
 def step(engine: Any, *, now: Optional[float] = None, path: Optional[str] = None,
-         max_setups: int = 200, deriv_path: Optional[str] = None) -> Dict[str, int]:
+         max_setups: int = STEP_MAX_SETUPS, deriv_path: Optional[str] = None) -> Dict[str, int]:
     """Advance every accepted setup that is still owed a verdict on any arm.
 
     A row already ``resolved`` or ``insufficient`` is never overwritten. The one
@@ -1536,6 +1543,34 @@ def _version_arms(rows_by_arm: Dict[str, List[Dict[str, Any]]]) -> Tuple[Dict[st
     return cell, days
 
 
+def _type_scorecard(rows_by_arm: Dict[str, List[Dict[str, Any]]]) -> Dict[str, Any]:
+    """Per setup type (``archetype|side``) inside one population of one version.
+
+    This is the v5 promotion read: a type earns trades only when its own
+    analyst arm beats zero and its market arm with an interval that says so.
+    ``n_moves`` counts distinct symbol·side·day: an hourly scout that re-logs
+    one move is one piece of evidence, not twelve (#816, a throttle on rate is
+    not a throttle on evidence). Read ``n_moves`` and the interval before the
+    mean.
+    """
+    key = _cell("s_archetype", "s_side")
+    cells: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
+    for arm, rs in rows_by_arm.items():
+        for r in rs:
+            k = key(r)
+            if k is not None:
+                cells.setdefault(k, {}).setdefault(arm, []).append(r)
+    out: Dict[str, Any] = {}
+    for k in sorted(cells):
+        arms, _ = _version_arms(cells[k])
+        a = cells[k].get("analyst") or []
+        arms["n_moves"] = len({(r.get("s_symbol"), r.get("s_side"),
+                                _day(r.get("s_submitted_at"))) for r in a})
+        arms["thin"] = len(a) < SPLIT_MIN_N
+        out[k] = arms
+    return out
+
+
 def by_prompt_version(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
     """Realized per setup TAKEN, per prompt version, with day-clustered CIs.
 
@@ -1573,8 +1608,11 @@ def by_prompt_version(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
         a = (groups[v].get("taken") or {}).get("analyst") or []
         n_pass = len((groups[v].get("passed") or {}).get("analyst") or [])
         cell["population"] = "taken: size > 0, or no size stated (before v3.2)"
+        cell["by_setup"] = _type_scorecard(groups[v].get("taken") or {})
         cell["passed"] = {**passed, "n": n_pass,
-                          "note": "size 0: studied and rejected, walked anyway; "
+                          "by_setup": _type_scorecard(groups[v].get("passed") or {}),
+                          "note": "size 0: logged, not taken, walked anyway (a rejected "
+                                  "setup under v3.2/v4, a scouted move under v5); "
                                   "not in the arms above"}
         days |= pdays
         cell["first_day"] = min(days) if days else None
@@ -1615,7 +1653,7 @@ def summary(path: Optional[str] = None, now: Optional[float] = None) -> Dict[str
     try:
         rows = [dict(r) for r in con.execute(
             "SELECT w.*, s.submitted_at AS s_submitted_at, s.entries_json AS s_entries, "
-            "s.side AS s_side, s.archetype AS s_archetype, p.bias AS s_bias, "
+            "s.side AS s_side, s.archetype AS s_archetype, p.bias AS s_bias, s.symbol AS s_symbol, "
             "COALESCE(s.entry_type, 'pullback') AS s_entry_type, s.size AS s_size, "
             "s.entry_dist_atr AS s_entry_dist_atr, p.prompt_version AS s_prompt_version "
             "FROM walks w LEFT JOIN setups s ON s.setup_id = w.setup_id "

@@ -22,7 +22,8 @@ Validator order (spec §3, step 3), first failure wins and is named:
                           [STOP_MIN_ATR, STOP_MAX_ATR] × 1h-ATR of the
                           weighted entry
 7. ``cost_floor``       — first target must clear COST_FLOOR_MULT × round trip
-8. ``caps``             — one setup per symbol per plan, MAX_SETUPS per plan
+8. ``caps``             — one setup per symbol per plan, MAX_SETUPS sized
+                          setups plus MAX_SCOUTS size-0 ones per plan
 9. ``unlock_veto``      — a LONG inside an insider-unlock window
 
 Macro is **not** a veto here because no macro feed is wired; every plan is
@@ -52,6 +53,12 @@ SIDES = ("long", "short")
 BIASES = ("risk_on", "risk_off", "neutral", "stand_aside")
 
 MAX_SETUPS = 5
+#: Size-0 setups a plan may carry on top of MAX_SETUPS (2026-12-04, prompt
+#: v5). A scout is a move the analyst logs without taking, so it can be
+#: walked and graded by type; only types that earn it become trades. Scouts
+#: were held to the same 5 as trades, which made "log every credible move"
+#: impossible. Still one setup per symbol per plan.
+MAX_SCOUTS = 15
 #: How a setup enters (Phase 2, 2026-11-28). ``pullback`` is the resting limit
 #: every setup used before; ``immediate`` enters at market at submit; ``watch``
 #: waits for price to reach a zone and enters only on a confirming close.
@@ -165,8 +172,11 @@ def parse_plan(raw: Any) -> Dict[str, Any]:
     setups = raw.get("setups", [])
     if not isinstance(setups, list):
         raise Reject("schema", "setups must be a list")
-    if len(setups) > MAX_SETUPS:
-        raise Reject("caps", f"{len(setups)} setups > MAX_SETUPS {MAX_SETUPS}")
+    scouts = sum(1 for x in setups if isinstance(x, dict) and _is_zero_size(x.get("size")))
+    if len(setups) - scouts > MAX_SETUPS:
+        raise Reject("caps", f"{len(setups) - scouts} sized setups > MAX_SETUPS {MAX_SETUPS}")
+    if scouts > MAX_SCOUTS:
+        raise Reject("caps", f"{scouts} size-0 setups > MAX_SCOUTS {MAX_SCOUTS}")
     pv = raw.get("prompt_version")
     from src import analyst_pair_book
 
@@ -180,6 +190,12 @@ def parse_plan(raw: Any) -> Dict[str, Any]:
             # Which prompt produced the plan, so a prompt change splits the
             # population instead of silently redefining it.
             "prompt_version": str(pv)[:40] if pv is not None else None}
+
+
+def _is_zero_size(v: Any) -> bool:
+    """An explicit size 0 (a scout or a logged pass). ``None`` is a trade."""
+    return (not isinstance(v, bool) and isinstance(v, (int, float))
+            and float(v) == 0.0)
 
 
 def _parse_setup(s: Any) -> Dict[str, Any]:

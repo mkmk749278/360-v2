@@ -361,6 +361,8 @@ def test_prompt_version_keeps_size_zero_passes_out_of_the_arms(
         con.execute("UPDATE setups SET plan_id='q'")
         con.execute("UPDATE setups SET size=0 WHERE setup_id='p:0'")   # the winner is a pass
         con.execute("UPDATE setups SET size=0.5 WHERE setup_id='p:1'")
+        con.execute("UPDATE setups SET archetype='level_reclaim' WHERE setup_id='p:0'")
+        con.execute("UPDATE setups SET archetype='range_fade' WHERE setup_id='p:1'")
         con.execute("UPDATE setups SET expires_at=? WHERE status='accepted'", (T0 + 600,))
     con.close()
     st = HistoricalDataStore()
@@ -377,3 +379,9 @@ def test_prompt_version_keeps_size_zero_passes_out_of_the_arms(
     assert cell["passed"]["n"] == 1 and cell["passed"]["analyst"]["avg_net_pct"] > 0
     assert set(W.SPLIT_ARMS) <= set(cell["passed"])
     assert cell["thin"] is True
+    # The per-type scorecard follows the same split, and counts distinct moves.
+    assert set(cell["by_setup"]) == {"range_fade|short"}
+    passed_types = cell["passed"]["by_setup"]
+    assert set(passed_types) == {"level_reclaim|long"}
+    assert passed_types["level_reclaim|long"]["n_moves"] == 1
+    assert passed_types["level_reclaim|long"]["analyst"]["avg_net_pct"] > 0
