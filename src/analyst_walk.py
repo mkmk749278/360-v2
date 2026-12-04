@@ -1510,8 +1510,34 @@ def _cell(*fields: str) -> Callable[[Dict[str, Any]], Optional[str]]:
 UNSTAMPED_VERSION = "unstamped"
 
 
+def _is_pass(r: Dict[str, Any]) -> bool:
+    """A setup the analyst sized 0: studied, rejected, logged for comparison.
+
+    ``None`` is a prompt that stated no size (before v3.2) and stays a
+    trade; only an explicit zero is a pass.
+    """
+    s = r.get("s_size")
+    try:
+        return s is not None and float(s) == 0.0
+    except (TypeError, ValueError):
+        return False
+
+
+def _version_arms(rows_by_arm: Dict[str, List[Dict[str, Any]]]) -> Tuple[Dict[str, Any], set]:
+    cell: Dict[str, Any] = {}
+    days: set = set()
+    for arm in SPLIT_ARMS:
+        pairs = [(_day(r.get("s_submitted_at")), x) for r in rows_by_arm.get(arm) or []
+                 if (x := realized_pct(r)) is not None]
+        days.update(d for d, _ in pairs if d is not None)
+        summ = {k: x for k, x in _arm_summary([x for _, x in pairs]).items()
+                if k != "without_top_1pct"}
+        cell[arm] = {**summ, "day_clustered": _day_ci(pairs)}
+    return cell, days
+
+
 def by_prompt_version(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """Realized per setup posted, per prompt version, with day-clustered CIs.
+    """Realized per setup TAKEN, per prompt version, with day-clustered CIs.
 
     A prompt change is a new population (2026-12-01, owner chose to replace
     the prompt on the one hourly task rather than run two agents). So each
@@ -1521,27 +1547,36 @@ def by_prompt_version(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
     two versions judged on different days are also judged on different
     markets: compare each version against its own market arm first, and
     only then versions against each other.
+
+    Passes (``size: 0``) are kept out of the arms and published under
+    ``passed`` (2026-12-04). v3.2 and v4 ask the analyst to log a setup it
+    studied and rejected at size 0, and this is the number the 30-day v4
+    decision reads. Pooled, a winning pass offset a losing trade: v4's first
+    day read +0.01%/setup while its two trades averaged -1.31% and its two
+    passes +1.34%. A pass is evidence about selectivity (taken vs passed on
+    the same days), never a trade.
     """
-    groups: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
+    groups: Dict[str, Dict[str, Dict[str, List[Dict[str, Any]]]]] = {}
     for r in rows:
         if r["arm"] not in SPLIT_ARMS:
             continue
         if r["status"] != "resolved" or r.get("net_pct") is None or blend_defect(r):
             continue
         v = r.get("s_prompt_version") or UNSTAMPED_VERSION
-        groups.setdefault(str(v), {}).setdefault(r["arm"], []).append(r)
+        bucket = "passed" if _is_pass(r) else "taken"
+        groups.setdefault(str(v), {}).setdefault(bucket, {}) \
+            .setdefault(r["arm"], []).append(r)
     out: Dict[str, Any] = {}
     for v in sorted(groups):
-        cell: Dict[str, Any] = {}
-        days: set = set()
-        for arm in SPLIT_ARMS:
-            pairs = [(_day(r.get("s_submitted_at")), x) for r in groups[v].get(arm) or []
-                     if (x := realized_pct(r)) is not None]
-            days.update(d for d, _ in pairs if d is not None)
-            summ = {k: x for k, x in _arm_summary([x for _, x in pairs]).items()
-                    if k != "without_top_1pct"}
-            cell[arm] = {**summ, "day_clustered": _day_ci(pairs)}
-        a = groups[v].get("analyst") or []
+        cell, days = _version_arms(groups[v].get("taken") or {})
+        passed, pdays = _version_arms(groups[v].get("passed") or {})
+        a = (groups[v].get("taken") or {}).get("analyst") or []
+        n_pass = len((groups[v].get("passed") or {}).get("analyst") or [])
+        cell["population"] = "taken: size > 0, or no size stated (before v3.2)"
+        cell["passed"] = {**passed, "n": n_pass,
+                          "note": "size 0: studied and rejected, walked anyway; "
+                                  "not in the arms above"}
+        days |= pdays
         cell["first_day"] = min(days) if days else None
         cell["last_day"] = max(days) if days else None
         cell["n_days"] = len(days)

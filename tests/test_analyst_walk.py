@@ -342,3 +342,38 @@ def test_summary_splits_by_prompt_version_and_keeps_unstamped_apart(
         assert cell["analyst"]["day_clustered"]["reason"].startswith("fewer than")
     plans = led.recent(5)["plans"]
     assert {p["prompt_version"] for p in plans} == {None, "v4-test"}
+
+
+def test_prompt_version_keeps_size_zero_passes_out_of_the_arms(
+        tmp_path, monkeypatch):
+    """v3.2 and v4 log rejected setups at size 0. The per-version result is
+    what the v4 decision reads, so a pass that wins must not lift it: v4's
+    first day read +0.01% pooled while its trades averaged -1.31% (2026-12-04).
+    Passes are published apart; a setup with no size (pre-v3.2) is a trade."""
+    led = _ledger_with(tmp_path, monkeypatch, [
+        ("p:0", "long", [(99.0, 1.0)], 97.0, [103.0, 105.0]),   # fills, hits TP1
+        ("p:1", "short", [(110.0, 1.0)], 112.0, [105.0]),        # never reached
+    ])
+    con = led._connect()
+    with con:
+        con.execute("INSERT INTO plans (plan_id, submitted_at, bias, notes, prompt_version) "
+                    "VALUES ('q', ?, 'neutral', 'n', 'v4-test')", (T0,))
+        con.execute("UPDATE setups SET plan_id='q'")
+        con.execute("UPDATE setups SET size=0 WHERE setup_id='p:0'")   # the winner is a pass
+        con.execute("UPDATE setups SET size=0.5 WHERE setup_id='p:1'")
+        con.execute("UPDATE setups SET expires_at=? WHERE status='accepted'", (T0 + 600,))
+    con.close()
+    st = HistoricalDataStore()
+    for i, b in enumerate([(100, 100.5, 99.5, 100), (100, 100, 98.8, 99.2),
+                           (99.5, 103.5, 99.4, 103)]):
+        st.update_candle("X", "5m", {"open": b[0], "high": b[1], "low": b[2], "close": b[3],
+                                     "volume": 1, "open_time": (T0 + 300 * i) * 1000})
+    eng = type("E", (), {"data_store": st})()
+    W.step(eng, now=NOW)
+    res = diag_catalog.run("read.analyst_outcomes", eng, {})["result"]
+    cell = res["by_prompt_version"]["v4-test"]
+    assert cell["analyst"]["n"] == 1 and cell["analyst"]["avg_net_pct"] == 0.0, \
+        "only the sized trade (an unfilled limit, 0.00%) is in the arm"
+    assert cell["passed"]["n"] == 1 and cell["passed"]["analyst"]["avg_net_pct"] > 0
+    assert set(W.SPLIT_ARMS) <= set(cell["passed"])
+    assert cell["thin"] is True
