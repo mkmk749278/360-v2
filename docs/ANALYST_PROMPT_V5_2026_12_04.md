@@ -6,6 +6,14 @@ the task "Hourly AI setup analyst" on the account that runs it, **after** the
 engine PR that ships with this file has deployed (it raises the plan cap for
 size-0 setups; before that, a v5 plan with more than 5 setups is refused whole).
 
+**Amended 2026-12-05 (still `v5.0-2026-12-04`).** Two rules were tightened
+after the 8:33 AM IST run, where five of nine parallel calls timed out: that run
+never retried CKB's `pair_book`, and it logged XAUT on a 1h chart alone. A failed
+call is now retried once on its own, for every tool, and a coin with no 15m chart
+is not logged. The prompt version is unchanged: neither rule changes what a
+setup is or how it is graded, so splitting the record would only make v5's
+evidence smaller.
+
 ## Why v5
 
 Owner, 2026-12-04: *"we need to find perfect moves of pairs, always there is
@@ -81,7 +89,7 @@ The ops MCP server is at https://ops.luminapp.org/mcp. The proxy injects auth, s
 curl -sS -m 90 -X POST https://ops.luminapp.org/mcp -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"TOOL","arguments":{...}}}'
 ```
 
-Text answers are JSON in `result.content[0].text`. If `result.isError` is true and the text says the engine did not answer, retry once. If a read still fails, carry on and name the failure in notes.
+Text answers are JSON in `result.content[0].text`. If `result.isError` is true and the text says the engine did not answer, retry that call once, on its own rather than in a parallel batch. This applies to every tool, `pair_book` included. If it still fails, carry on and name the tool and symbol in `notes`.
 
 **Your record**
 - **plan_outcomes:** realized per setup posted (an unfilled limit or unconfirmed watch earns 0.00%), per arm, each with `day_clustered` (a 95% interval from resampling whole days). Splits:
@@ -138,7 +146,7 @@ Text answers are JSON in `result.content[0].text`. If `result.isError` is true a
   - coins moving against BTC or decoupled from it;
   - funding extremes with OI built up, and coins just after a liquidation cascade;
   - clean ranges worth fading at their edges.
-- For each candidate: `chart` 1h and 15m for exact prices (add `pair_flow` or `chart_image` only for the few that are hard to read). Log it as a scout if you can name the archetype, a real entry zone with a confirmation, a stop where the idea is wrong, and a target at the next opposing level that pays at least about 1.2× the risk. If you cannot place those levels, it is not a move yet: skip it.
+- For each candidate: `chart` 1h and 15m for exact prices. Both are required: a coin with no 15m chart this run is not logged, so if its 15m read fails twice, skip it and name it in `notes`. (Add `pair_flow` or `chart_image` only for the few that are hard to read.) Log it as a scout if you can name the archetype, a real entry zone with a confirmation, a stop where the idea is wrong, and a target at the next opposing level that pays at least about 1.2× the risk. If you cannot place those levels, it is not a move yet: skip it.
 - **Do not re-log a move.** If `active_book` or your last plans already hold an open setup on the same coin and side, skip it unless its levels changed materially; then say what changed in the scenario. The record counts distinct moves, and the same move logged every hour only adds noise.
 - Aim for breadth across longs and shorts. Do not log a move only because the list looks short; 0 scouts in a dead hour is a correct answer.
 

@@ -1872,7 +1872,7 @@ def _arm_view(w: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
 
 
 def feed(limit: int = 100, path: Optional[str] = None,
-         now: Optional[float] = None) -> Dict[str, Any]:
+         now: Optional[float] = None, symbol: Optional[str] = None) -> Dict[str, Any]:
     """Every ACCEPTED analyst setup as a signal card, newest first.
 
     What ``read.analyst_feed`` returns. Ops-only: this reads the analyst ledger,
@@ -1882,6 +1882,12 @@ def feed(limit: int = 100, path: Optional[str] = None,
     target or the stop (else a 12h time exit); later targets are the analyst's
     and are shown, never booked. ``market`` and ``fixed_rule`` ride beside each
     row so a card can be read against its own controls, never pooled with them.
+
+    ``symbol`` filters IN the query, before the limit. ``pair_book`` used to
+    take the newest ``FEED_MAX`` setups of every coin and filter afterwards,
+    so once the ledger passed 300 accepted setups (564 on 2026-12-05) a coin's
+    older setups silently dropped out of the analyst's memory of it: a
+    truncate-before-filter defect.
     """
     import os
 
@@ -1895,12 +1901,15 @@ def feed(limit: int = 100, path: Optional[str] = None,
     con = analyst_plan.Ledger(path)._connect()  # runs the additive migrations
     try:
         con.execute(_SCHEMA)
+        sym_sql, sym_args = (" AND s.symbol = ?", (symbol,)) if symbol else ("", ())
         setups = [dict(r) for r in con.execute(
             "SELECT s.*, p.bias AS plan_bias, p.notes AS plan_notes FROM setups s "
-            "LEFT JOIN plans p ON p.plan_id = s.plan_id WHERE s.status='accepted' "
-            "ORDER BY s.submitted_at DESC, s.idx LIMIT ?", (limit,))]
+            "LEFT JOIN plans p ON p.plan_id = s.plan_id WHERE s.status='accepted'"
+            + sym_sql + " ORDER BY s.submitted_at DESC, s.idx LIMIT ?",
+            (*sym_args, limit))]
         n_total = int(con.execute(
-            "SELECT COUNT(*) FROM setups WHERE status='accepted'").fetchone()[0])
+            "SELECT COUNT(*) FROM setups s WHERE s.status='accepted'" + sym_sql,
+            sym_args).fetchone()[0])
         walks: Dict[str, Dict[str, Dict[str, Any]]] = {}
         ids = [s["setup_id"] for s in setups]
         for i in range(0, len(ids), 500):

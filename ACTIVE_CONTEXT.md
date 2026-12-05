@@ -4,6 +4,28 @@
 
 ---
 
+## 2026-12-05 — analyst tool timeouts: ledger reads off the loop, timing counter
+
+Owner asked how the 8:33 AM IST analyst run handled its timeouts. 5 of 9
+parallel calls (four 15m charts, CKB `pair_book`) failed "engine did not answer
+within 25s"; the same 9 calls answered in ≤3.1s an hour later.
+- **Defect, fixed:** `read.analyst_book` / `_plans` / `_outcomes` / `_feed`
+  did SQLite work on the event loop (`timeout=10` per connect) while the walk
+  writes the same ledger in a thread every 5 min. The diag consumer is serial,
+  so one stalled read times out everything queued behind it. They now run in
+  `offload` (worker thread). **The cause is inferred, not measured**: nothing
+  recorded loop stalls until this PR.
+- **Defect, fixed:** `pair_book` took the newest 300 setups of every coin,
+  then filtered (564 accepted now), so a coin's older setups fell out of the
+  analyst's memory. `analyst_walk.feed(symbol=…)` filters in the query.
+- **New:** `read.diag_timing` on the diag console: per entry queue wait, loop
+  time, run time, `late` count; and an independent loop-lag sampler with its
+  recent stalls. **Read it after the next timeout**: a stall with no slow diag
+  entry beside it means something else holds the loop, and that is a
+  money-path finding (scanner and monitor share the loop).
+- **Prompt (still v5.0):** retry every failed call once on its own, and no
+  coin is logged without a 15m chart. Applied to the scheduled task 03:21 UTC.
+
 ## 2026-12-05 — the analyst measured per prompt version
 
 Owner: *"we need to measure AI analyst per version; v5 prompt seems to be good."*

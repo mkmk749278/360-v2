@@ -2716,6 +2716,21 @@ python -m src.main
   bars that may have rolled off. And a **replay through the real walk** of the
   last day's rows found this. Reading either outside document did not.
 
+- **A serial queue makes one slow item everyone's timeout, so ask what each
+  entry does on the loop.** The diag consumer answers one request at a time,
+  and each entry's `fn` runs on the event loop. Four analyst reads opened the
+  SQLite ledger there with a 10s lock wait, beside a walk that writes the same
+  file every 5 minutes. On 2026-12-05 five of nine parallel analyst calls
+  timed out together, and nothing could say which one was slow or whether
+  the loop itself was held: the result carried `took_sec` and nobody kept it.
+  `offload` existed for exactly this (it was built for chart rendering) and
+  was used by one entry. Two habits: **file or network I/O in a catalog entry
+  goes in `offload`**, and **a channel with a deadline records its own
+  latency** (`read.diag_timing`), because a timeout with no timing beside it
+  can only be guessed at. The same read also filtered one coin out of the
+  newest 300 rows, a truncate-before-filter defect, so the analyst's memory of
+  a coin shrank as the ledger grew.
+
 - **A queued control is a request, and its answer must be published where the
   request was made.** In isolated mode `POST /api/auto-mode` wrote a Redis
   command and returned success; the engine applied it at the end of its next

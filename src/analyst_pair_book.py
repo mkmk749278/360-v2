@@ -325,9 +325,9 @@ def pair_book(symbol: str, *, path: Optional[str] = None, now: Optional[float] =
         con.close()
     for m in marks:
         m["role"] = "resistance" if m.pop("above") else "support"
-    setups = [r for r in analyst_walk.feed(limit=analyst_walk.FEED_MAX, path=path,
-                                           now=now).get("rows", [])
-              if r.get("symbol") == symbol][:10]
+    # Filtered in the query, before the limit (see ``analyst_walk.feed``).
+    setups = analyst_walk.feed(limit=10, path=path, now=now,
+                               symbol=symbol).get("rows", [])
     return {
         "symbol": symbol, "readable": True,
         "notes": [{**n, "label": "your earlier hypothesis, not a fact"} for n in notes],
