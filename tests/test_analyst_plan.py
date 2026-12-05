@@ -142,3 +142,25 @@ def test_catalog_round_trip(ledger, monkeypatch):
     assert out["ok"] and out["result"]["accepted"], out
     read = diag_catalog.run("read.analyst_plans", eng, {})
     assert read["ok"] and read["result"]["plans"][0]["source"] == "mcp"
+
+
+def _many(ids, n_sized, n_scouts):
+    s = _plan(ids)["setups"][0]
+    return {"bias": "neutral", "notes": "test",
+            "setups": [dict(s, size=1) for _ in range(n_sized)]
+            + [dict(s, size=0) for _ in range(n_scouts)]}
+
+
+def test_scouts_have_their_own_cap_beside_the_sized_one(ledger):
+    """Prompt v5 logs every credible move at size 0 (a scout), so scouts may
+    not share the 5 a plan allows for trades. Sized setups keep their cap."""
+    eng, ids = _setup_engine()
+    ok = P.submit(_many(ids, P.MAX_SETUPS, P.MAX_SCOUTS), eng, now=NOW, admission=ADMIT)
+    assert ok["accepted"], ok
+    too_many_trades = P.submit(_many(ids, P.MAX_SETUPS + 1, 0), eng,
+                               now=NOW + 3600, admission=ADMIT)
+    assert too_many_trades["accepted"] is False and too_many_trades["reason"] == "caps"
+    too_many_scouts = P.submit(_many(ids, 0, P.MAX_SCOUTS + 1), eng,
+                               now=NOW + 7200, admission=ADMIT)
+    assert too_many_scouts["accepted"] is False and too_many_scouts["reason"] == "caps"
+    assert "MAX_SCOUTS" in too_many_scouts["detail"]

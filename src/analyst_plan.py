@@ -22,7 +22,8 @@ Validator order (spec §3, step 3), first failure wins and is named:
                           [STOP_MIN_ATR, STOP_MAX_ATR] × 1h-ATR of the
                           weighted entry
 7. ``cost_floor``       — first target must clear COST_FLOOR_MULT × round trip
-8. ``caps``             — one setup per symbol per plan, MAX_SETUPS per plan
+8. ``caps``             — one setup per symbol per plan, MAX_SETUPS sized
+                          setups plus MAX_SCOUTS size-0 ones per plan
 9. ``unlock_veto``      — a LONG inside an insider-unlock window
 
 Macro is **not** a veto here because no macro feed is wired; every plan is
@@ -52,6 +53,22 @@ SIDES = ("long", "short")
 BIASES = ("risk_on", "risk_off", "neutral", "stand_aside")
 
 MAX_SETUPS = 5
+#: Size-0 setups a plan may carry on top of MAX_SETUPS (2026-12-04, prompt
+#: v5). A scout is a move the analyst logs without taking, so it can be
+#: walked and graded by type; only types that earn it become trades. Scouts
+#: were held to the same 5 as trades, which made "log every credible move"
+#: impossible. Still one setup per symbol per plan.
+MAX_SCOUTS = 15
+#: How a setup enters (Phase 2, 2026-11-28). ``pullback`` is the resting limit
+#: every setup used before; ``immediate`` enters at market at submit; ``watch``
+#: waits for price to reach a zone and enters only on a confirming close.
+ENTRY_TYPES = ("pullback", "immediate", "watch")
+#: The closed vocabulary a watch may use. Anything else is a schema reject:
+#: a condition the walk cannot evaluate must never be guessed at.
+WATCH_CONFIRM_RULES = ("close_beyond_zone", "rejection_wick")
+WATCH_CANCEL_RULES = ("close_through", "btc_beyond")
+WATCH_TFS = ("5m", "15m")
+MAX_WATCH_CANCELS = 3
 MAX_PLANS_PER_HOUR = 6
 EXPIRY_HOURS = (1, 24)
 #: Stop is placed this many 1h-ATRs beyond its level (beyond structure).
@@ -82,7 +99,10 @@ CREATE TABLE IF NOT EXISTS plans (
     macro        TEXT,
     plan_schema  INTEGER,
     raw_json     TEXT,
-    prompt_version TEXT
+    prompt_version TEXT,
+    forecast_json TEXT,
+    btc_at_submit REAL,
+    forecast_scored_json TEXT
 );
 CREATE TABLE IF NOT EXISTS setups (
     setup_id      TEXT PRIMARY KEY,
@@ -113,7 +133,10 @@ CREATE TABLE IF NOT EXISTS setups (
     pos_in_7d     REAL,
     entry_dist_atr REAL,
     book_same_side INTEGER,
-    book_opposite_side INTEGER
+    book_opposite_side INTEGER,
+    entry_type    TEXT,
+    watch_json    TEXT,
+    size          REAL
 );
 CREATE INDEX IF NOT EXISTS setups_plan ON setups(plan_id);
 CREATE INDEX IF NOT EXISTS setups_time ON setups(submitted_at);
@@ -149,13 +172,30 @@ def parse_plan(raw: Any) -> Dict[str, Any]:
     setups = raw.get("setups", [])
     if not isinstance(setups, list):
         raise Reject("schema", "setups must be a list")
-    if len(setups) > MAX_SETUPS:
-        raise Reject("caps", f"{len(setups)} setups > MAX_SETUPS {MAX_SETUPS}")
+    scouts = sum(1 for x in setups if isinstance(x, dict) and _is_zero_size(x.get("size")))
+    if len(setups) - scouts > MAX_SETUPS:
+        raise Reject("caps", f"{len(setups) - scouts} sized setups > MAX_SETUPS {MAX_SETUPS}")
+    if scouts > MAX_SCOUTS:
+        raise Reject("caps", f"{scouts} size-0 setups > MAX_SCOUTS {MAX_SCOUTS}")
     pv = raw.get("prompt_version")
+    from src import analyst_pair_book
+
+    pair_notes, notes_dropped = analyst_pair_book.parse_notes(raw.get("pair_notes"))
+    from src import analyst_judgement
+
+    forecast, forecast_dropped = analyst_judgement.parse_forecast(raw.get("forecast"))
     return {"bias": bias, "notes": _text(raw.get("notes")), "setups": setups,
+            "pair_notes": pair_notes, "pair_notes_dropped": notes_dropped,
+            "forecast": forecast, "forecast_dropped": forecast_dropped,
             # Which prompt produced the plan, so a prompt change splits the
             # population instead of silently redefining it.
             "prompt_version": str(pv)[:40] if pv is not None else None}
+
+
+def _is_zero_size(v: Any) -> bool:
+    """An explicit size 0 (a scout or a logged pass). ``None`` is a trade."""
+    return (not isinstance(v, bool) and isinstance(v, (int, float))
+            and float(v) == 0.0)
 
 
 def _parse_setup(s: Any) -> Dict[str, Any]:
@@ -172,18 +212,34 @@ def _parse_setup(s: Any) -> Dict[str, Any]:
     # or the analyst's OWN price from its own chart read. Prices are carried as
     # "px:<price>" ids so the rest of the path is one path; _check validates them
     # against the real recent range so an invented price cannot pass.
-    if "entry_prices" in s or "stop_price" in s or "target_prices" in s:
+    entry_type = s.get("entry_type", "pullback")
+    if entry_type not in ENTRY_TYPES:
+        raise Reject("schema", f"entry_type must be one of {ENTRY_TYPES}")
+    watch = _parse_watch(s.get("watch"), s["side"]) if entry_type == "watch" else None
+    if entry_type != "watch" and s.get("watch") is not None:
+        raise Reject("schema", "watch is only for entry_type 'watch'")
+    if entry_type in ("immediate", "watch"):
+        # The entry is not a resting price: market at submit, or the confirming
+        # close inside the zone. A placeholder keeps the rest of the path one
+        # path; _check resolves it (market price, or the zone's middle) and
+        # checks the geometry against it.
+        s = dict(s, entry_prices=None, entry_level_ids=[
+            "mkt" if entry_type == "immediate"
+            else f"px:{(watch['zone'][0] + watch['zone'][1]) / 2.0!r}"],
+            tranche_weights=[1.0])
+    if s.get("entry_prices") is not None or "stop_price" in s or "target_prices" in s:
         def _px(v: Any, what: str) -> str:
             if not isinstance(v, (int, float)) or isinstance(v, bool) or v <= 0:
                 raise Reject("schema", f"{what} must be positive numbers")
             return f"px:{float(v)!r}"
         ep, tp = s.get("entry_prices"), s.get("target_prices")
-        if not isinstance(ep, list) or not 1 <= len(ep) <= 2:
+        if entry_type == "pullback" and (not isinstance(ep, list) or not 1 <= len(ep) <= 2):
             raise Reject("schema", "entry_prices: one or two prices")
         if not isinstance(tp, list) or not 1 <= len(tp) <= 3:
             raise Reject("schema", "target_prices: one to three prices")
-        s = dict(s, entry_level_ids=[_px(v, "entry_prices") for v in ep],
-                 stop_level_id=_px(s.get("stop_price"), "stop_price"),
+        if entry_type == "pullback":
+            s = dict(s, entry_level_ids=[_px(v, "entry_prices") for v in ep])
+        s = dict(s, stop_level_id=_px(s.get("stop_price"), "stop_price"),
                  target_level_ids=[_px(v, "target_prices") for v in tp])
     entries = s.get("entry_level_ids")
     if not isinstance(entries, list) or not 1 <= len(entries) <= 2:
@@ -227,7 +283,72 @@ def _parse_setup(s: Any) -> Dict[str, Any]:
             "expiry_hours": float(exp), "invalidation": _text(s.get("invalidation")),
             "scenario": _text(s.get("scenario")),
             "p_target": float(p_t) if p_t is not None else None,
-            "p_stop": float(p_s) if p_s is not None else None}
+            "p_stop": float(p_s) if p_s is not None else None,
+            "entry_type": entry_type, "watch": watch, "size": _size(s.get("size"))}
+
+
+def _size(v: Any) -> Optional[float]:
+    """None = not stated (an older prompt). 0 = the desk would pass."""
+    from src.analyst_judgement import SIZES
+
+    if v is None:
+        return None
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or float(v) not in SIZES:
+        raise Reject("schema", f"size must be one of {list(SIZES)}")
+    return float(v)
+
+
+def _num(v: Any, what: str) -> float:
+    if not isinstance(v, (int, float)) or isinstance(v, bool) or not v > 0:
+        raise Reject("schema", f"{what} must be a positive number")
+    return float(v)
+
+
+def _parse_watch(w: Any, side: str) -> Dict[str, Any]:
+    """A watch, normalised. Every rule is from a closed vocabulary."""
+    if not isinstance(w, dict):
+        raise Reject("schema", "watch must be an object with zone, confirm and cancel")
+    z = w.get("zone")
+    if not isinstance(z, list) or len(z) != 2:
+        raise Reject("schema", "watch.zone must be [low, high]")
+    lo, hi = _num(z[0], "watch.zone"), _num(z[1], "watch.zone")
+    if not lo < hi:
+        raise Reject("schema", "watch.zone low must be below high")
+    c = w.get("confirm")
+    if not isinstance(c, dict) or c.get("rule") not in WATCH_CONFIRM_RULES:
+        raise Reject("schema", f"watch.confirm.rule must be one of {WATCH_CONFIRM_RULES}")
+    tf = c.get("tf", "5m")
+    if tf not in WATCH_TFS:
+        raise Reject("schema", f"watch.confirm.tf must be one of {WATCH_TFS}")
+    confirm: Dict[str, Any] = {"rule": c["rule"], "tf": tf}
+    if c["rule"] == "rejection_wick":
+        r = c.get("min_wick_ratio", 0.5)
+        if not isinstance(r, (int, float)) or isinstance(r, bool) or not 0.2 <= r <= 0.9:
+            raise Reject("schema", "watch.confirm.min_wick_ratio must be in [0.2, 0.9]")
+        confirm["min_wick_ratio"] = float(r)
+    raw_cancel = w.get("cancel", [])
+    if not isinstance(raw_cancel, list) or len(raw_cancel) > MAX_WATCH_CANCELS:
+        raise Reject("schema", f"watch.cancel: a list of at most {MAX_WATCH_CANCELS} rules")
+    cancel = []
+    for k in raw_cancel:
+        if not isinstance(k, dict) or k.get("rule") not in WATCH_CANCEL_RULES:
+            raise Reject("schema", f"watch.cancel rules must be one of {WATCH_CANCEL_RULES}")
+        if k["rule"] == "close_through":
+            cancel.append({"rule": "close_through",
+                           "level": _num(k.get("level"), "close_through.level"),
+                           "tf": k.get("tf", "5m") if k.get("tf", "5m") in WATCH_TFS
+                           else _bad_tf()})
+        else:
+            d = k.get("dir")
+            if d not in ("above", "below"):
+                raise Reject("schema", "btc_beyond.dir must be 'above' or 'below'")
+            cancel.append({"rule": "btc_beyond", "price": _num(k.get("price"),
+                                                               "btc_beyond.price"), "dir": d})
+    return {"zone": [lo, hi], "confirm": confirm, "cancel": cancel}
+
+
+def _bad_tf() -> str:
+    raise Reject("schema", f"close_through.tf must be one of {WATCH_TFS}")
 
 
 # ── validation against the live engine ────────────────────────────────────
@@ -245,6 +366,8 @@ def validate_setup(raw: Any, engine: Any, *, now: float,
     try:
         s = _parse_setup(raw)
         row.update(symbol=s["symbol"], side=s["side"], archetype=s["archetype"],
+                   entry_type=s["entry_type"], size=s.get("size"),
+                   watch_json=json.dumps(s["watch"]) if s.get("watch") else None,
                    invalidation=s["invalidation"], scenario=s.get("scenario"),
                    p_target=s.get("p_target"), p_stop=s.get("p_stop"),
                    expires_at=now + s["expiry_hours"] * 3600.0)
@@ -307,6 +430,8 @@ def _check(s: Dict[str, Any], engine: Any, now: float, admission, row: Dict[str,
         row["pos_in_7d"] = round((price - rng[0]) / (rng[1] - rng[0]), 4)
 
     def resolve(lid: str, *, target: bool = False) -> float:
+        if lid == "mkt":
+            return float(price)
         if lid.startswith("px:"):
             p = float(lid[3:])
             if rng is None:
@@ -334,7 +459,8 @@ def _check(s: Dict[str, Any], engine: Any, now: float, admission, row: Dict[str,
         stop = stop_level - STOP_BUFFER_ATR * atr if long else stop_level + STOP_BUFFER_ATR * atr
     row.update(scenario=s.get("scenario"), p_target=s.get("p_target"),
                p_stop=s.get("p_stop"),
-               plan_mode="prices" if s["entry_ids"][0].startswith("px:") else "level_ids")
+               plan_mode=("market" if s["entry_ids"][0] == "mkt" else
+                          "prices" if s["entry_ids"][0].startswith("px:") else "level_ids"))
     row.update(entries_json=json.dumps([{"id": i, "price": p, "weight": w} for i, p, w
                                         in zip(s["entry_ids"], entries, s["weights"])]),
                stop_level_price=stop_level, stop_price=round(stop, 10),
@@ -349,6 +475,18 @@ def _check(s: Dict[str, Any], engine: Any, now: float, admission, row: Dict[str,
         raise Reject("geometry", "every target must be on the profit side of every entry")
     if [sign * t for t in targets] != sorted(sign * t for t in targets):
         raise Reject("geometry", "targets must be ordered nearest first")
+
+    w = s.get("watch")
+    if w is not None:
+        lo, hi = (resolve(f"px:{x!r}") for x in w["zone"])
+        # The whole zone is the entry: the stop must be beyond all of it and
+        # every target beyond its far side, or a confirming close anywhere in
+        # the zone could already be past one of them.
+        if sign * (min(lo, hi) if long else max(lo, hi)) <= sign * stop_level:
+            raise Reject("geometry", "stop level must be beyond the whole watch zone")
+        far = hi if long else lo
+        if any(sign * (t - far) <= 0 for t in targets):
+            raise Reject("geometry", "every target must be beyond the far side of the zone")
 
     row["entry_dist_atr"] = round(abs(entry - price) / atr, 4)
     stop_atr = abs(entry - stop) / atr
@@ -416,12 +554,19 @@ class Ledger:
         for col, typ in (("menu_json", "TEXT"), ("scenario", "TEXT"),
                          ("p_target", "REAL"), ("p_stop", "REAL"), ("plan_mode", "TEXT"),
                          ("pos_in_7d", "REAL"), ("entry_dist_atr", "REAL"),
-                         ("book_same_side", "INTEGER"), ("book_opposite_side", "INTEGER")):
+                         ("book_same_side", "INTEGER"), ("book_opposite_side", "INTEGER"),
+                         ("reads_json", "TEXT"), ("profile_json", "TEXT"),
+                         ("entry_type", "TEXT"), ("watch_json", "TEXT"), ("size", "REAL")):
             if col not in cols:
                 con.execute(f"ALTER TABLE setups ADD COLUMN {col} {typ}")
         pcols = {r[1] for r in con.execute("PRAGMA table_info(plans)")}
-        if "prompt_version" not in pcols:
-            con.execute("ALTER TABLE plans ADD COLUMN prompt_version TEXT")
+        for col, typ in (("prompt_version", "TEXT"), ("forecast_json", "TEXT"),
+                         ("btc_at_submit", "REAL"), ("forecast_scored_json", "TEXT")):
+            if col not in pcols:
+                con.execute(f"ALTER TABLE plans ADD COLUMN {col} {typ}")
+        from src import analyst_pair_book
+
+        analyst_pair_book.ensure_schema(con)
         return con
 
     def open_book(self, now: float) -> Dict[str, int]:
@@ -460,18 +605,22 @@ class Ledger:
 
     def record(self, plan_id: str, now: float, source: str, result: Dict[str, Any],
                raw: Any) -> None:
+        from src import analyst_pair_book
+
         plan, rows = result["plan"], result["setups"]
         con = self._connect()
         try:
             with con:
                 con.execute(
                     "INSERT INTO plans (plan_id, submitted_at, source, bias, notes, "
-                    "n_setups, n_accepted, macro, plan_schema, raw_json, prompt_version) "
-                    "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    "n_setups, n_accepted, macro, plan_schema, raw_json, prompt_version, "
+                    "forecast_json, btc_at_submit) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (plan_id, now, source, plan["bias"], plan["notes"], len(rows),
                      sum(r["status"] == "accepted" for r in rows), "unknown",
                      PLAN_SCHEMA, json.dumps(raw, default=str)[:20000],
-                     plan.get("prompt_version")))
+                     plan.get("prompt_version"),
+                     json.dumps(plan["forecast"]) if plan.get("forecast") else None,
+                     plan.get("btc_at_submit")))
                 for r in rows:
                     con.execute(
                         "INSERT INTO setups (setup_id, plan_id, idx, symbol, side, "
@@ -479,8 +628,9 @@ class Ledger:
                         "entries_json, stop_level_price, stop_price, targets_json, "
                         "stop_atr, tp1_pct, invalidation, expires_at, submitted_at, "
                         "menu_json, scenario, p_target, plan_mode, pos_in_7d, "
-                        "entry_dist_atr, book_same_side, book_opposite_side, p_stop) VALUES "
-                        "(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        "entry_dist_atr, book_same_side, book_opposite_side, p_stop, "
+                        "reads_json, profile_json, entry_type, watch_json, size) VALUES "
+                        "(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                         (f"{plan_id}:{r['idx']}", plan_id, r["idx"], r.get("symbol"),
                          r.get("side"), r.get("archetype"), r["status"], r.get("reason"),
                          r.get("detail"), r.get("price_at_submit"), r.get("atr_1h"),
@@ -490,7 +640,13 @@ class Ledger:
                          r["submitted_at"], r.get("menu_json"), r.get("scenario"),
                          r.get("p_target"), r.get("plan_mode"), r.get("pos_in_7d"),
                          r.get("entry_dist_atr"), r.get("book_same_side"),
-                         r.get("book_opposite_side"), r.get("p_stop")))
+                         r.get("book_opposite_side"), r.get("p_stop"),
+                         r.get("reads_json"), r.get("profile_json"),
+                         r.get("entry_type"), r.get("watch_json"), r.get("size")))
+                prices = {r.get("symbol"): r.get("price_at_submit") for r in rows
+                          if r.get("symbol")}
+                analyst_pair_book.record_notes(con, plan_id, now,
+                                               plan.get("pair_notes") or {}, prices)
         finally:
             con.close()
 
@@ -501,13 +657,13 @@ class Ledger:
         try:
             plans = [dict(r) for r in con.execute(
                 "SELECT plan_id, submitted_at, source, bias, notes, n_setups, n_accepted, "
-                "macro FROM plans ORDER BY submitted_at DESC LIMIT ?", (int(limit),))]
+                "macro, prompt_version FROM plans ORDER BY submitted_at DESC LIMIT ?", (int(limit),))]
             for p in plans:
                 p["setups"] = [dict(r) for r in con.execute(
                     "SELECT idx, symbol, side, archetype, status, reason, detail, "
                     "price_at_submit, stop_price, stop_atr, tp1_pct, entries_json, "
                     "targets_json, expires_at, scenario, p_target, p_stop, plan_mode, "
-                    "pos_in_7d, entry_dist_atr, book_same_side "
+                    "pos_in_7d, entry_dist_atr, book_same_side, entry_type, watch_json, size "
                     "FROM setups WHERE plan_id = ? ORDER BY idx",
                     (p["plan_id"],))]
             totals = dict(con.execute(
@@ -532,6 +688,28 @@ def get_ledger() -> Ledger:
     return _ledger
 
 
+def _stamp_setups(rows: List[Dict[str, Any]], engine: Any, now: float) -> None:
+    """Phase 1e: what the analyst had read, and the coin's profile, per setup.
+
+    Stamped at submit because neither is knowable later. A failure stamps the
+    reason and never blocks the plan.
+    """
+    from src import analyst_pair_book, fail_open
+
+    for r in rows:
+        sym = r.get("symbol")
+        if r.get("status") != "accepted" or not sym:
+            continue
+        r["reads_json"] = json.dumps(analyst_pair_book.reads_for(sym, now))
+        try:
+            r["profile_json"] = json.dumps(analyst_pair_book.profile_stamp(engine, sym),
+                                           default=str)
+        except Exception as exc:  # noqa: BLE001 — a stamp never blocks a plan
+            fail_open.record("analyst_plan.profile_stamp", exc)
+            r["profile_json"] = json.dumps({"readable": False,
+                                            "reason": f"error: {type(exc).__name__}"})
+
+
 def submit(raw: Any, engine: Any, *, source: str = "unknown",
            now: Optional[float] = None, admission=_default_admission) -> Dict[str, Any]:
     """Validate and record one plan. The return is what the analyst reads back."""
@@ -546,6 +724,11 @@ def submit(raw: Any, engine: Any, *, source: str = "unknown",
                                    open_book=led.open_book(now))
         except Reject as rj:
             return {"accepted": False, "reason": rj.reason, "detail": rj.detail}
+        _stamp_setups(result["setups"], engine, now)
+        if result["plan"].get("forecast"):
+            from src import analyst_judgement
+
+            result["plan"]["btc_at_submit"] = analyst_judgement.btc_last_price(engine)
         plan_id = f"p_{int(now)}_{uuid.uuid4().hex[:6]}"
         led.record(plan_id, now, _text(source)[:40], result, raw)
     rows = result["setups"]
@@ -557,5 +740,9 @@ def submit(raw: Any, engine: Any, *, source: str = "unknown",
                    for r in rows],
         "n_accepted": sum(r["status"] == "accepted" for r in rows),
         "open_book_after": result.get("open_book"),
+        "pair_notes_stored": sorted((result["plan"].get("pair_notes") or {})),
+        "pair_notes_dropped": result["plan"].get("pair_notes_dropped") or [],
+        "forecast_stored": sorted(result["plan"].get("forecast") or {}),
+        "forecast_dropped": result["plan"].get("forecast_dropped") or [],
         "note": "Recorded and measured dark. Nothing here reaches a subscriber or an order.",
     }

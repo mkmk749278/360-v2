@@ -4,6 +4,96 @@
 
 ---
 
+## 2026-12-04 — analyst prompt v5: scout every move, trade only what earns it
+
+Owner: *"find all the moves as much as we can … as AI it can do a lot more
+than a human."* Agreed on breadth, not on more trades (v2's ~75 trades a day
+lost −0.48%/setup). Prompt v5 (`docs/ANALYST_PROMPT_V5_2026_12_04.md`): every
+hour, log up to 15 credible moves at `size: 0` (scouts), longs and shorts on
+any universe pair, with real levels; trades keep v4's edge rules, or a type
+(`archetype|side`) is promoted once its scouts show ≥ 20 distinct moves,
+analyst > 0 and > market, and a day-clustered CI above zero.
+- **Engine, this PR:** `MAX_SCOUTS = 15` size-0 setups per plan beside the 5
+  sized ones; `by_prompt_version` gains `by_setup` for taken and for
+  `passed`, each with `n_moves` (distinct symbol·side·day) and day CIs; the
+  walk advances up to 500 open setups per pass (was 200, which would have
+  starved the newest at 20 setups an hour).
+- **Applied 2026-12-04 10:15 UTC** (owner asked; the task "Hourly AI setup
+  analyst" is on this account). First v5 plan 10:40: 7 scouts (5 long,
+  2 short), 6 accepted, STRK refused by the unlock veto, no trades, no tool
+  failures; it ran ~5 min.
+- **Schedule moved :35 → :03** (owner, same day). Binance 1h bars close at
+  :00 UTC, so at :35 the analyst read a 1h close 35–40 min old and a
+  half-formed hour. At :03 the 1h and 15m (and, on their boundaries, 4h and
+  1d) bars closed 3 min earlier. The cadence probe keys on the gap between
+  plans, not the minute; `MAX_PLANS_PER_HOUR = 6`, so the 10:40 → 11:03 gap
+  is accepted.
+- **Cost:** ~50–60 tool calls a full run against v4's ~5 on a quiet hour.
+- v4's 3 days (2 trades, 2 passes) are too few to judge and end here.
+
+## 2026-12-04 — analyst v4 live; its decision metric pooled passes with trades
+
+Read live through the analyst's `/mcp` tools (guest session):
+- **v4 is running.** Its first stamped setup is 12-03 06:37 UTC. The last
+  20 plans (12-03 11:36 → 12-04 06:36) are hourly with no gaps, and 19 of
+  them stood aside. 4 setups since the switch.
+- **Defect, fixed in this PR:** `by_prompt_version` pooled `size: 0` passes
+  with sized trades. v4 logs every studied-and-rejected setup at size 0, and
+  the 30-day v4 decision reads this field. v4's first day read +0.01%/setup:
+  its 2 trades averaged −1.31% and its 2 passes +1.34%. v3.2 was barely
+  moved (taken −0.07%, passes −0.06%). The arms now cover taken setups only
+  (size > 0, or no size stated before v3.2). Passes are under `passed`.
+- **v4 so far (n=2 trades, nothing to conclude):** BTC long at 0.5 size, stopped
+  −2.63%; STRK short at 0.5, never filled. The 30-day read needs ~1 setup/day
+  to hold; at the current stand-aside rate it will be thin. Check
+  `by_prompt_version["v4.0-2026-12-01"].analyst.n` before reading a mean.
+- **The cumulative gap 12-01 09:38 → 12-03 06:37** has no accepted setups;
+  `recent_plans` caps at 20, so whether v3.2 stood aside or the task did not
+  run is not visible from here.
+
+## 2026-12-01 — analyst review: no edge yet; prompt v4 proposed (Option A)
+
+Owner: *"day by day it's becoming worse … no own thinking … useless?"* Read
+live via guest `read.analyst_outcomes` (12 days, 442 setups):
+- **Not worse each day, never proven:** +37% (11-20→24, ~16/day), −93%
+  (11-25→27, ~75/day in the BTC fall), −12% (11-28→12-01, v3.2). Analyst
+  −0.16%/setup, CI [−0.38, +0.18]; market on the same setups −0.11%.
+- **Its judgements carry no information:** BTC 4h Brier 0.637 vs base 0.615,
+  12h 0.607 vs 0.586, p_target 0.218 vs 0.213, size active −0.12% vs passed
+  −0.10%. Filled limits −0.26%; unfilled ones would have won 75% at market
+  (selected — a warning about resting entries, not direction skill).
+- **Reading (inferred):** v3.2's rulebook (base-rate anchoring, regime/size
+  tables, a plan every hour) pushes it toward the engine's statistics.
+- **Owner chose Option A** (replace the prompt on the one hourly task; no
+  budget for a second agent session). **This PR:** `by_prompt_version` in
+  `read.analyst_outcomes` (analyst / market / fixed_rule per version, day
+  CIs, day span; unstamped plans their own bucket) and `prompt_version` on
+  `read.analyst_plans`. Prompt v4 ("trader": stand-aside default, a named
+  edge per trade, no anchoring, no resting limits; the first cut's caps of 2
+  a day and 1 per side were removed on owner direction the same hour) is in
+  `docs/ANALYST_PROMPT_V4_2026_12_01.md`. **OPEN — owner action:** paste it
+  into the scheduled task on the other account after this deploys.
+  Decision at 30 days, read off `by_prompt_version`.
+- **Could not verify** that v3.2 plans carry `prompt_version` — the read did
+  not expose it until this PR. Check `read.analyst_plans` after deploy.
+
+## OPEN 2026-11-28 — live candles drop quote volume and the taker split
+
+`HistoricalDataStore.update_candle` (the WebSocket path) appends `open, high,
+low, close, volume, open_time` only. `volume_usd` and `taker_buy_vol_usd`
+exist only on REST-seeded bars, so after the first live bar those arrays
+are shorter than `close`. Readers that check alignment fall back:
+- the analyst `chart` tool's `taker_buy_share` is null on such buckets (the
+  analyst prompt says it is "often null");
+- `pair_profile` liquidity uses base volume x close instead, labelled as an
+  estimate.
+
+**Not fixed here**, because the candle store feeds every evaluator and the
+kline CVD seeding. The fix is to carry `q`/`Q` from the kline message
+through `update_candle` with the same pad-on-mismatch rule `open_time`
+uses, and to check each consumer of the two keys first. Found while
+building analyst Phase 1 (`docs/ANALYST_DESK_PLAN_2026_11_28.md`).
+
 ## OPEN 2026-11-25 — Lumin app renders the `/api/auto-mode` placeholder as a real "off"
 
 When `build_auto_mode` raises, `GET /api/auto-mode` returns a synthetic
@@ -22,13 +112,60 @@ naming a cause or promising a resume. **Blocked here only because the session
 container has no Flutter SDK** to run `flutter test`; any session with one can
 ship it.
 
+## 2026-11-28 — analyst: split by setup type, and the desk plan
+
+- **#1109 merged:** `plan_outcomes` now carries `by_setup` (archetype|side)
+  and `by_bias` (bias|side). Each cell holds the analyst, market and fixed-rule
+  arms on the same setups, the fill rate and the exits; a cell is `thin` under
+  20 setups. First read: in short continuation setups the analyst loses while
+  market entry on the same setups does not (breakout_retest short −0.48% vs
+  +0.08%, n 78; risk_off shorts −0.35% vs +0.41%, n 84). The limits fill on
+  the failing trades.
+- **Plan of record:** `docs/ANALYST_DESK_PLAN_2026_11_28.md`.
+  - Phase 1: chart images, `pair_flow`, `pair_profile`, a per-coin pair book.
+  - Phase 2: watch, confirm on arrival, then enter.
+  - Phase 3: `size` with 0 = pass, a 4h/12h BTC forecast, day-clustered CIs,
+    stop diagnostics.
+  - Phase 4: exit arms.
+  - Phase 5: prompt v3.2, owner sign-off.
+
+  A Gemini second opinion was checked claim by claim; the verdicts are in that
+  doc.
+- **The analyst is not fully dark:** `src/desk.py` publishes its brief and
+  setups to the Lumin 2.0 Desk. Any new setup state ships with a paired
+  `lumin-app` label change.
+- **Read 2026-11-28, not a defect:** fixed_rule +66.5% against market −26.6% on
+  2026-11-26. The rule picks the best-scoring profit-side level, not the
+  nearest, so its target is usually far and it rarely gets there (7 of ~85
+  fills in the 300-row feed). Its result is the 12h time exit: +83.3% over 19
+  time exits on 11-26 (XMR short 522→444, AIOT long +28% at peak, MANTRA
+  +15.6%), +30.4% over 24 on the other days in the feed. The analyst does the
+  opposite: a near TP1 (+2.35% to +2.98% average) against stops averaging
+  −2.33% to −3.26%, and it hits TP1 about 31% of the time. **The leak is the
+  exit, not the entry level**, which is what Phase 4's `runner_24h` arm
+  measures. One trend day is not a rule; read it on a ≥21-day window.
+- **Phases 1–4 shipped the same day** (engine #1111–#1115, ops #251–#253):
+  - chart images, `pair_flow`, `pair_profile`, the pair book;
+  - watch / immediate entries with a `zone_limit` control;
+  - size, a scored BTC forecast, day-clustered intervals, stop diagnostics;
+  - `runner_24h` and `btc_invalidated_exit` exit arms.
+- **Prompt v3.2 applied 15:30 UTC on owner sign-off**
+  (`docs/ANALYST_PROMPT_V3_2_2026_11_28.md`). Judge it on ≥ 21 days across two
+  BTC regimes, on `day_clustered` intervals, never pooled with v2.5
+  (`prompt_version` is stamped).
+- **First readings, 9 days of v2.5:** analyst −0.18% per setup
+  [−0.44, +0.33], market −0.03% [−0.29, +0.55], fixed_rule +0.07%
+  [−0.29, +0.49]. None is distinguishable yet. `ladder` is the only arm
+  whose interval excludes zero, −0.37% [−0.76, −0.04]: holding half for TP2
+  inside a 12h cap gives back more than it gains.
+
 ## 2026-11-27 — analyst vs the existing system (standing comparison)
 
 Owner: *"which is actually better, analyst or existing paths system."*
 `read.analyst_outcomes` now carries `existing_signals`: the delivered closed
 signals in the analyst's window, from the recorded track record, net of the
-same 0.07%. It also carries `by_prompt_version` and `analyst_by_archetype_side`.
-`/analyst` leads with the comparison card. Findings, verified on live data,
+same 0.07%. (Merged 2026-12-05 #1108; its draft per-version slice was dropped
+there, superseded by `by_prompt_version`.) Findings, verified on live data,
 are in `docs/ANALYST_REFINEMENT_2026_11_27.md`:
 - Same 7 days: existing +0.17%/signal (404) vs analyst −0.12%/setup (225).
   The day-clustered intervals overlap; not settled.
@@ -38,7 +175,6 @@ are in `docs/ANALYST_REFINEMENT_2026_11_27.md`:
 - Existing 30d: +0.07% net, about 0 without the top 1%. Only
   `QUIET_COMPRESSION_BREAK` SHORT has an interval excluding zero (159 signals,
   +0.40%, +0.10…+0.69). Any routing change is the owner's call on `/control/routing`.
-- Prompt v2.5 applied to the hourly task 07:42 UTC; first run 08:35.
 
 ## 2026-11-27 — analyst walk v2: measurement integrity
 

@@ -81,6 +81,39 @@ Measurement integrity, walk version 2 (2026-11-27):
 * **Day-clustered:** per arm, the realized result summed per UTC submit day.
   Alts move with BTC, so twenty same-day setups are close to one bet.
 
+Entry types, Phase 2 (2026-11-28, ``docs/ANALYST_DESK_PLAN_2026_11_28.md``):
+
+* ``pullback`` (every setup before this): the arms above, unchanged.
+* ``immediate``: the analyst chose to enter now, so its own arm IS the market
+  entry (taker in). ``tranche`` copies it and ``ladder`` rides it.
+* ``watch``: a zone, one confirmation rule and cancel rules from a closed
+  vocabulary (:func:`watch_walk`). Nothing enters until a CLOSED bar confirms
+  after price reached the zone, and the entry is that bar's close (taker in).
+  A watch that is cancelled or expires is unfilled: 0.00% realized, its market
+  outcome kept as a counterfactual, exactly as for a limit. ``zone_limit`` is
+  its control, a plain resting limit at the zone's near edge on the same
+  setup, so "does confirming on arrival beat a resting order" is answered on
+  identical opportunities. It is walked only for watches (:func:`arms_for`).
+* Slippage is still not modelled for any arm, so a confirmed entry is costed
+  exactly like the market arm. Charging it to the new entries alone would
+  make them read worse than their controls for a reason that is not real.
+
+Exit arms, Phase 4 (2026-11-28), on the analyst's OWN fill whatever its entry:
+
+* ``runner_24h``: half closed at TP1 (the analyst's own exits), half kept with
+  the original stop and no break-even, raised to each 1h swing confirmed after
+  the fill (:func:`_swings_1h`: a swing needs two closed 1h bars on each side,
+  so nothing reads a future bar), out at that stop or after 24h. Built because
+  the 2026-11-26 read showed the analyst capping winners at a near TP1 while
+  a rule holding far targets made its result on the hold.
+* ``btc_invalidated_exit``: the analyst's own stop and target, plus an exit at
+  the bar's close once BTC closes beyond the plan's 4h forecast invalidation.
+  Walked only for setups trading WITH that forecast (a long under 'up', a
+  short under 'down'); the owed-arm count in SQL mirrors :func:`arms_for`
+  exactly, because a setup that reads as owing an arm it never gets is
+  re-selected forever and crowds new setups out of the bounded step.
+* With no fill, both mirror the analyst arm (unfilled, open or no trade).
+
 Measurement flag: ``ANALYST_WALK_ENABLED`` (default ON — no vendor, no
 Firestore; local candles and local SQLite files only).
 """
@@ -89,7 +122,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -111,9 +144,22 @@ WALK_VERSION = 2
 LADDER_SPLIT = 0.5
 #: Expiry caps the what-if tests (hours). A fill later than the cap is dropped.
 WHATIF_EXPIRY_H = (2, 4)
-ARMS = ("analyst", "tranche", "ladder", "market", "fixed_rule", "none")
-#: Arms that post a limit, so an unfilled row earns 0.00% when realized.
-LIMIT_ARMS = ("analyst", "tranche", "ladder", "fixed_rule")
+ARMS = ("analyst", "tranche", "ladder", "market", "fixed_rule", "none", "zone_limit",
+        "runner_24h", "btc_invalidated_exit")
+#: Arms that post a limit, so an unfilled row earns 0.00% when realized. A
+#: watch that never confirms is unfilled the same way.
+LIMIT_ARMS = ("analyst", "tranche", "ladder", "fixed_rule", "zone_limit", "runner_24h",
+              "btc_invalidated_exit")
+#: Arms walked only for a ``watch`` setup: the control a watch is judged
+#: against, a plain resting limit at the zone's near edge (Phase 2).
+WATCH_ONLY_ARMS = ("zone_limit",)
+#: Phase 4 exit arm walked only when the plan's 4h BTC forecast names an
+#: invalidation and the setup trades WITH that forecast.
+FORECAST_ONLY_ARMS = ("btc_invalidated_exit",)
+#: Runner arm: half at TP1, half trailed behind confirmed 1h swings, 24h cap.
+RUNNER_HORIZON_S = 24 * 3600.0
+RUNNER_SPLIT = 0.5
+SWING_BARS = 2          # a 1h swing needs this many lower highs / higher lows each side
 #: Exit reasons that mean no trade was taken: zero fees, zero funding.
 NO_TRADE_EXITS = ("no_trade", "no_valid_trade", "no_rule_setup")
 #: Arms named by the spec and deliberately not built in this module yet.
@@ -155,10 +201,13 @@ CREATE TABLE IF NOT EXISTS walks (
 #: Additive columns (v2). Rows walked before them read NULL, which every
 #: reader treats as "not known", never as zero.
 _WALK_COLS = (("walk_v", "INTEGER"), ("tp1_before_fill", "INTEGER"),
-              ("fees_pct", "REAL"), ("funding_pct", "REAL"), ("funding_reason", "TEXT"))
+              ("fees_pct", "REAL"), ("funding_pct", "REAL"), ("funding_reason", "TEXT"),
+              ("watch_state", "TEXT"), ("stop_ambiguous", "INTEGER"),
+              ("target_after_stop", "INTEGER"))
 _ROW_COLS = ("setup_id", "arm", "status", "reason", "unfilled", "filled_frac", "entry",
              "entry_at", "exit", "exit_at", "exit_reason", "gross_pct", "net_pct",
-             "mfe_pct", "mae_pct", "updated_at", "walk_v", "tp1_before_fill", "fees_pct")
+             "mfe_pct", "mae_pct", "updated_at", "walk_v", "tp1_before_fill", "fees_pct",
+             "watch_state", "stop_ambiguous", "target_after_stop")
 
 
 # ── pure walk ─────────────────────────────────────────────────────────────
@@ -205,8 +254,12 @@ def _exit_walk(bars: Dict[str, np.ndarray], start: int, long: bool, entry: float
         hit_tgt = target is not None and (hi >= target if long else lo <= target) and (
             target_on_fill_bar or j != start)
         if hit_stop:  # stop first on an ambiguous bar
+            touched_tgt = target is not None and (hi >= target if long else lo <= target)
             return {"status": "resolved", "exit": stop, "exit_at": float(bars["t"][j]),
-                    "exit_reason": "stop", "mfe": mfe, "mae": mae, "idx": j}
+                    "exit_reason": "stop", "mfe": mfe, "mae": mae, "idx": j,
+                    # Phase 3 stop diagnostics, recorded where they become true.
+                    "stop_ambiguous": int(bool(touched_tgt)),
+                    "target_after_stop": _target_after(bars, j, long, target, t0)}
         if hit_tgt:
             return {"status": "resolved", "exit": target, "exit_at": float(bars["t"][j]),
                     "exit_reason": "target", "mfe": mfe, "mae": mae, "idx": j}
@@ -215,6 +268,21 @@ def _exit_walk(bars: Dict[str, np.ndarray], start: int, long: bool, entry: float
                     "exit_at": float(bars["t"][j]) + STEP_S,
                     "exit_reason": "horizon", "mfe": mfe, "mae": mae, "idx": j}
     return {"status": "open", "mfe": mfe, "mae": mae}
+
+
+def _target_after(bars: Dict[str, np.ndarray], j: int, long: bool,
+                  target: Optional[float], t0: float) -> Optional[int]:
+    """After a stop at bar ``j``: was the target reached later inside the hold
+    window? None while the bars do not yet cover the window, so a row walked
+    early never reads as "no"."""
+    if target is None:
+        return None
+    for k in range(j + 1, len(bars["t"])):
+        if float(bars["t"][k]) - t0 >= HOLD_HORIZON_S:
+            return 0
+        if (float(bars["high"][k]) >= target) if long else (float(bars["low"][k]) <= target):
+            return 1
+    return None
 
 
 def market_geometry(long: bool, entry: float, stop: float, target: float) -> str:
@@ -275,7 +343,9 @@ def _score(long: bool, entry: float, ex: Dict[str, Any],
         g = _gross(long, entry, ex["exit"])
         out.update(exit=ex["exit"], exit_at=ex["exit_at"], exit_reason=ex["exit_reason"],
                    gross_pct=round(g, 4), net_pct=round(g - ROUND_TRIP_PCT, 4),
-                   fees_pct=round(entry_fee + exit_fee(ex["exit_reason"]), 4))
+                   fees_pct=round(entry_fee + exit_fee(ex["exit_reason"]), 4),
+                   stop_ambiguous=ex.get("stop_ambiguous"),
+                   target_after_stop=ex.get("target_after_stop"))
     return out
 
 
@@ -299,7 +369,10 @@ def _combine(long: bool, legs: List[Tuple[float, float, Dict[str, Any]]],
             "exit_reason": reasons[0] if len(reasons) == 1 else "+".join(reasons),
             "gross_pct": round(g, 4), "net_pct": round(g - ROUND_TRIP_PCT, 4),
             "fees_pct": round(fee, 4), "mfe_pct": round(max(ex["mfe"] for _, _, ex in legs), 4),
-            "mae_pct": round(max(ex["mae"] for _, _, ex in legs), 4)}
+            "mae_pct": round(max(ex["mae"] for _, _, ex in legs), 4),
+            # The first leg's exit is the position's: its stop flags describe it.
+            "stop_ambiguous": head.get("stop_ambiguous"),
+            "target_after_stop": head.get("target_after_stop")}
 
 
 def fixed_rule_levels(menu: List[Dict[str, Any]], price: float, atr: float,
@@ -342,8 +415,212 @@ def fixed_rule_levels(menu: List[Dict[str, Any]], price: float, atr: float,
     return {"entry": entry, "stop": stop, "target": float(t["price"])}, ""
 
 
-def walk_setup(setup: Dict[str, Any], cd: Any, now: float) -> Dict[str, Dict[str, Any]]:
-    """All arms for one accepted setup. Pure: the setup row + its 5m bucket."""
+def _aligned_forecast(setup: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The plan's 4h BTC forecast when it names an invalidation and the setup
+    trades with it (a long under 'up', a short under 'down'); else None."""
+    raw = setup.get("plan_forecast_json")
+    if not raw:
+        return None
+    try:
+        fc = (json.loads(raw) or {}).get("btc_4h") or {}
+    except ValueError:
+        return None
+    want = "up" if setup.get("side") == "long" else "down"
+    if fc.get("dir") != want or not fc.get("invalidation"):
+        return None
+    return fc
+
+
+def arms_for(setup: Dict[str, Any]) -> Tuple[str, ...]:
+    """The arms a setup is walked under. A conditional arm (the watch control,
+    the forecast exit) is skipped where it does not apply, so it never reads
+    as a zero row."""
+    skip = set()
+    if (setup.get("entry_type") or "pullback") != "watch":
+        skip |= set(WATCH_ONLY_ARMS)
+    if _aligned_forecast(setup) is None:
+        skip |= set(FORECAST_ONLY_ARMS)
+    return tuple(a for a in ARMS if a not in skip)
+
+
+def _swings_1h(bars: Dict[str, np.ndarray], long: bool) -> List[Tuple[float, float]]:
+    """Confirmed 1h swing lows (long) or highs (short): ``(confirmed_at, level)``.
+
+    Built from complete 1h buckets of the 5m bars. A swing at bucket k needs
+    ``SWING_BARS`` higher lows (lower highs) on each side, so it is confirmed
+    only when bucket k + SWING_BARS has closed: nothing reads a future bar.
+    """
+    t = bars["t"]
+    if len(t) == 0:
+        return []
+    hour = np.floor(t / 3600.0)
+    hours = []
+    for h in np.unique(hour):
+        idx = np.flatnonzero(hour == h)
+        if len(idx) < 12:
+            continue                      # a partial hour is not a 1h bar
+        hours.append((h * 3600.0 + 3600.0, float(bars["high"][idx].max()),
+                      float(bars["low"][idx].min())))
+    out = []
+    k0 = SWING_BARS
+    for k in range(k0, len(hours) - SWING_BARS):
+        lv = hours[k][2] if long else hours[k][1]
+        side = [hours[k + d][2] if long else hours[k + d][1]
+                for d in range(-SWING_BARS, SWING_BARS + 1) if d]
+        if (all(lv < x for x in side) if long else all(lv > x for x in side)):
+            out.append((hours[k + SWING_BARS][0], lv))
+    return out
+
+
+def _runner_leg(bars: Dict[str, np.ndarray], start: int, long: bool, entry: float,
+                stop: float, now: float, *, target_on_fill_bar: bool,
+                t0: float) -> Dict[str, Any]:
+    """The runner half: original stop, raised (never lowered) to each newly
+    confirmed 1h swing after the fill, exit at the stop or after 24h."""
+    swings = [sw for sw in _swings_1h(bars, long) if sw[0] > t0]
+    cur = stop
+    moved = False
+    mfe = mae = 0.0
+    k = 0
+    for j in range(start, len(bars["t"])):
+        tj = float(bars["t"][j])
+        while k < len(swings) and swings[k][0] <= tj:
+            lv = swings[k][1]
+            if (lv > cur) if long else (lv < cur):
+                cur, moved = lv, True
+            k += 1
+        hi, lo = float(bars["high"][j]), float(bars["low"][j])
+        mfe = max(mfe, ((hi - entry) if long else (entry - lo)) / entry * 100)
+        mae = max(mae, ((entry - lo) if long else (hi - entry)) / entry * 100)
+        if (lo <= cur) if long else (hi >= cur):
+            return {"status": "resolved", "exit": cur, "exit_at": tj,
+                    "exit_reason": "trail" if moved else "stop", "mfe": mfe, "mae": mae,
+                    "idx": j}
+        if tj + STEP_S - t0 >= RUNNER_HORIZON_S:
+            return {"status": "resolved", "exit": float(bars["close"][j]),
+                    "exit_at": tj + STEP_S, "exit_reason": "horizon", "mfe": mfe,
+                    "mae": mae, "idx": j}
+    return {"status": "open", "mfe": mfe, "mae": mae}
+
+
+def _btc_exit_walk(bars: Dict[str, np.ndarray], start: int, long: bool, entry: float,
+                   stop: float, target: float, now: float, btc: Dict[float, float],
+                   invalidation: float, *, target_on_fill_bar: bool,
+                   t0: float) -> Dict[str, Any]:
+    """The analyst's own exits, plus one: leave at the bar's close once BTC
+    closes beyond the plan's 4h invalidation (the forecast is wrong). A bar
+    with no BTC close is not an exit signal; the stop and target still apply."""
+    mfe = mae = 0.0
+    for j in range(start, len(bars["t"])):
+        tj = float(bars["t"][j])
+        hi, lo = float(bars["high"][j]), float(bars["low"][j])
+        mfe = max(mfe, ((hi - entry) if long else (entry - lo)) / entry * 100)
+        mae = max(mae, ((entry - lo) if long else (hi - entry)) / entry * 100)
+        if (lo <= stop) if long else (hi >= stop):
+            return {"status": "resolved", "exit": stop, "exit_at": tj, "exit_reason": "stop",
+                    "mfe": mfe, "mae": mae, "idx": j}
+        hit = (hi >= target) if long else (lo <= target)
+        if hit and (target_on_fill_bar or j != start):
+            return {"status": "resolved", "exit": target, "exit_at": tj,
+                    "exit_reason": "target", "mfe": mfe, "mae": mae, "idx": j}
+        b = btc.get(tj)
+        # Long under an 'up' forecast is wrong once BTC closes BELOW the level.
+        if b is not None and ((b < invalidation) if long else (b > invalidation)):
+            return {"status": "resolved", "exit": float(bars["close"][j]),
+                    "exit_at": tj + STEP_S, "exit_reason": "btc_invalidated",
+                    "mfe": mfe, "mae": mae, "idx": j}
+        if tj + STEP_S - t0 >= HOLD_HORIZON_S:
+            return {"status": "resolved", "exit": float(bars["close"][j]),
+                    "exit_at": tj + STEP_S, "exit_reason": "horizon", "mfe": mfe,
+                    "mae": mae, "idx": j}
+    return {"status": "open", "mfe": mfe, "mae": mae}
+
+
+def _btc_closes(btc_cd: Any) -> Dict[float, float]:
+    """BTC 5m close by bar open time (seconds), for btc_beyond cancels."""
+    if not isinstance(btc_cd, dict) or btc_cd.get("open_time") is None:
+        return {}
+    t = np.asarray(btc_cd["open_time"], dtype=np.float64) / 1000.0
+    c = np.asarray(btc_cd["close"], dtype=np.float64)
+    if len(t) != len(c):
+        return {}
+    return {float(a): float(b) for a, b in zip(t, c) if np.isfinite(a)}
+
+
+def watch_walk(bars: Dict[str, np.ndarray], long: bool, watch: Dict[str, Any],
+               stop: float, expires_at: float,
+               btc: Optional[Dict[float, float]] = None) -> Dict[str, Any]:
+    """Follow one watch bar by bar until it enters, is cancelled or expires.
+
+    Only CLOSED bars are read, so nothing here knows a bar's close before the
+    bar ended. Per bar, in this order:
+
+    1. **Cancel** (conservative): a close beyond the stop, a ``close_through``
+       level, or BTC closing beyond a ``btc_beyond`` price.
+    2. **Tag:** the bar traded into the zone.
+    3. **Confirm**, on a bar that closes a ``tf`` period, after a tag:
+       ``close_beyond_zone`` (a close on the trade's side of the zone: below it
+       for a short, above it for a long) or ``rejection_wick`` (the period
+       touched the zone, its wick against the trade is at least
+       ``min_wick_ratio`` of its range, and it closed on the trade's side of the
+       zone's middle). Entry is at that close.
+
+    Returns ``{"state": "entered", "j", "price"}``, ``{"state": "cancelled",
+    "j", "why"}``, ``{"state": "expired"}``, or the open states ``watching`` /
+    ``in_zone``.
+    """
+    lo, hi = watch["zone"]
+    mid = (lo + hi) / 2.0
+    conf = watch["confirm"]
+    period = 900.0 if conf.get("tf") == "15m" else STEP_S
+    tagged = False
+    seg_start: Optional[int] = None
+    btc = btc or {}
+    for j in range(len(bars["t"])):
+        t = float(bars["t"][j])
+        if t >= expires_at:
+            return {"state": "expired"}
+        o, h, low, c = (float(bars[k][j]) for k in ("open", "high", "low", "close"))
+        if (c <= stop) if long else (c >= stop):
+            return {"state": "cancelled", "j": j, "why": "closed_beyond_stop"}
+        for k in watch.get("cancel") or []:
+            if k["rule"] == "close_through":
+                if (k.get("tf") == "15m") and ((t + STEP_S) % 900.0 != 0):
+                    continue
+                if (c < k["level"]) if long else (c > k["level"]):
+                    return {"state": "cancelled", "j": j, "why": "close_through"}
+            elif k["rule"] == "btc_beyond":
+                b = btc.get(t)
+                if b is not None and ((b > k["price"]) if k["dir"] == "above"
+                                      else (b < k["price"])):
+                    return {"state": "cancelled", "j": j, "why": "btc_beyond"}
+        if low <= hi and h >= lo:
+            tagged = True
+        if seg_start is None or (t % period) == 0.0:
+            seg_start = j
+        if (t + STEP_S) % period != 0.0 or not tagged:
+            continue
+        so = float(bars["open"][seg_start])
+        sh = float(np.max(bars["high"][seg_start:j + 1]))
+        sl = float(np.min(bars["low"][seg_start:j + 1]))
+        ok = False
+        if conf["rule"] == "close_beyond_zone":
+            ok = (c > hi) if long else (c < lo)
+        elif conf["rule"] == "rejection_wick":
+            rng = sh - sl
+            touched = sl <= hi and sh >= lo
+            wick = ((min(so, c) - sl) if long else (sh - max(so, c)))
+            ok = (touched and rng > 0 and wick / rng >= conf.get("min_wick_ratio", 0.5)
+                  and ((c > mid) if long else (c < mid)))
+        if ok:
+            return {"state": "entered", "j": j, "price": c}
+    return {"state": "in_zone" if tagged else "watching"}
+
+
+def walk_setup(setup: Dict[str, Any], cd: Any, now: float,
+               btc_cd: Any = None) -> Dict[str, Dict[str, Any]]:
+    """All arms for one accepted setup. Pure: the setup row + its 5m bucket
+    (and BTC's, for a watch with a ``btc_beyond`` cancel)."""
     long = setup["side"] == "long"
     entries = json.loads(setup["entries_json"] or "[]")
     targets = json.loads(setup["targets_json"] or "[]")
@@ -358,7 +635,7 @@ def walk_setup(setup: Dict[str, Any], cd: Any, now: float) -> Dict[str, Dict[str
         # History that rolled off cannot come back. A missing or undated series
         # can, so it waits until the setup could no longer have resolved.
         gone = why == "history_rolled_off" or now > expires + HOLD_HORIZON_S
-        for arm in ARMS:
+        for arm in arms_for(setup):
             if arm != "none":
                 out[arm] = {"status": "insufficient" if gone else "open", "reason": why}
         return out
@@ -422,10 +699,57 @@ def walk_setup(setup: Dict[str, Any], cd: Any, now: float) -> Dict[str, Dict[str
             r["reason"] = f"legs_cancelled_after_exit:{cancelled}"
         return r
 
+    entry_type = setup.get("entry_type") or "pullback"
     first_leg = dict(entries[0])
     first_leg["weight"] = 1.0
-    out["analyst"] = limit_arm([first_leg])
-    out["tranche"] = limit_arm(entries)
+    entered: Optional[Tuple[int, float, float]] = None   # (fill bar, price, entry fee)
+    if entry_type == "immediate":
+        # The analyst chose to enter now: its own arm IS a market entry.
+        out["analyst"] = dict(out["market"])
+        out["tranche"] = dict(out["market"])
+        if not out["market"].get("exit_reason") == "no_valid_trade":
+            entered = (0, m_entry, FEE_TAKER_PCT)
+    elif entry_type == "watch":
+        w = json.loads(setup.get("watch_json") or "{}")
+        ww = watch_walk(bars, long, w, stop, expires, _btc_closes(btc_cd))
+        st = ww["state"]
+        if st == "entered":
+            j, px = ww["j"], ww["price"]
+            at = float(bars["t"][j]) + STEP_S
+            why = market_geometry(long, px, stop, target)
+            if why:
+                a = _no_valid_trade(px, at, why, fees_pct=0.0, filled_frac=1.0, unfilled=0)
+            elif j + 1 >= len(bars["t"]):
+                a = {"status": "open", "reason": "entered", "entry": px, "entry_at": at,
+                     "filled_frac": 1.0, "unfilled": 0, "mfe_pct": 0.0, "mae_pct": 0.0}
+            else:
+                a = _score(long, px, _exit_walk(bars, j + 1, long, px, stop, target, now),
+                           entry_fee=FEE_TAKER_PCT)
+                a.update(entry=px, entry_at=at, filled_frac=1.0, unfilled=0,
+                         tp1_before_fill=int(_touched(bars, j + 1, long, target)))
+                entered = (j + 1, px, FEE_TAKER_PCT)
+            a["watch_state"] = "entered"
+        elif st in ("cancelled", "expired") or (st in ("watching", "in_zone")
+                                                 and window_closed):
+            # Never entered: earns 0.00% when realized; the market outcome is
+            # kept as a counterfactual, exactly as for an unfilled limit.
+            a = unfilled(at_market(stop, target, unfilled=1, filled_frac=0.0), target)
+            a["reason"] = (f"watch_cancelled:{ww.get('why')}" if st == "cancelled"
+                           else "watch_expired")
+            a["watch_state"] = "cancelled" if st == "cancelled" else "expired"
+        else:
+            # Still watching. 'awaiting_fill' keeps every reader (the Desk
+            # among them) on its existing "pending" label.
+            a = {"status": "open", "reason": "awaiting_fill", "watch_state": st}
+        out["analyst"] = a
+        out["tranche"] = dict(a)
+        lo, hi = w["zone"]
+        px0 = float(setup.get("price_at_submit") or m_entry)
+        near = lo if px0 < lo else hi if px0 > hi else (lo + hi) / 2.0
+        out["zone_limit"] = limit_arm([{"price": near, "weight": 1.0}])
+    else:
+        out["analyst"] = limit_arm([first_leg])
+        out["tranche"] = limit_arm(entries)
 
     def ladder_from(start: int, entry: float, fee: float, on_fill: bool) -> Dict[str, Any]:
         t0 = float(bars["t"][start])
@@ -440,8 +764,18 @@ def walk_setup(setup: Dict[str, Any], cd: Any, now: float) -> Dict[str, Dict[str
         return r
 
     e1 = float(entries[0]["price"])
-    j = _limit_fill(bars, long, e1, expires)
-    if j is not None:
+    j = _limit_fill(bars, long, e1, expires) if entry_type == "pullback" else None
+    if entry_type != "pullback":
+        # The ladder rides the analyst's own fill; with none, it mirrors the
+        # analyst arm (open, unfilled or no trade).
+        if entered is None:
+            lad = dict(out["analyst"])
+        elif entered[0] >= len(bars["t"]):
+            lad = dict(out["analyst"])
+        else:
+            lad = ladder_from(entered[0], entered[1], entered[2], on_fill=True)
+            lad.update(filled_frac=1.0, unfilled=0, entry_at=out["analyst"].get("entry_at"))
+    elif j is not None:
         lad = ladder_from(j, e1, FEE_MAKER_PCT, on_fill=False)
         lad.update(filled_frac=1.0, unfilled=0, tp1_before_fill=int(_touched(bars, j, long,
                                                                               target)))
@@ -455,6 +789,39 @@ def walk_setup(setup: Dict[str, Any], cd: Any, now: float) -> Dict[str, Dict[str
         lad.update(filled_frac=0.0, unfilled=1)
         lad = unfilled(lad, target)
     out["ladder"] = lad
+
+    # ── Phase 4 exit arms, on the analyst's OWN fill ─────────────────────────
+    if entry_type == "pullback":
+        fill = (j, e1, FEE_MAKER_PCT, False) if j is not None else None
+    elif entered is not None:
+        fill = (entered[0], entered[1], entered[2], True)
+    else:
+        fill = None
+    have_btc = _btc_closes(btc_cd)
+    fc = _aligned_forecast(setup)
+    for arm in ("runner_24h", "btc_invalidated_exit"):
+        if arm == "btc_invalidated_exit" and fc is None:
+            continue
+        if fill is None or fill[0] >= len(bars["t"]):
+            # No fill (yet): the arm mirrors the analyst arm, which already
+            # says unfilled, open or no trade.
+            out[arm] = dict(out["analyst"])
+            continue
+        start, px, fee, on_fill = fill
+        t0 = float(bars["t"][start])
+        if arm == "runner_24h":
+            legs = [(RUNNER_SPLIT, px, _exit_walk(bars, start, long, px, stop, target, now,
+                                                  target_on_fill_bar=on_fill, t0=t0)),
+                    (1.0 - RUNNER_SPLIT, px, _runner_leg(bars, start, long, px, stop, now,
+                                                         target_on_fill_bar=on_fill, t0=t0))]
+            r = _combine(long, legs, fee)
+        else:
+            ex = _btc_exit_walk(bars, start, long, px, stop, target, now, have_btc,
+                                float(fc["invalidation"]), target_on_fill_bar=on_fill, t0=t0)
+            r = _score(long, px, ex, entry_fee=fee)
+        r.update(entry=px, entry_at=out["analyst"].get("entry_at", t0), filled_frac=1.0,
+                 unfilled=0)
+        out[arm] = r
 
     menu_raw = setup.get("menu_json")
     if not menu_raw:
@@ -656,8 +1023,28 @@ _NEEDS_REWALK = ("w.arm='tranche' AND w.walk_v IS NULL AND w.status='resolved' "
                  "AND json_array_length(s.entries_json) > 1")
 
 
+#: How many arms a setup is owed, in SQL, mirroring :func:`arms_for` exactly.
+#: It must be exact: a setup that settled every arm it is owed but reads as
+#: owing one would be re-selected every step, and with the LIMIT ordered
+#: oldest first, settled setups would crowd out every new one.
+_REQUIRED_ARMS_SQL = (
+    f"{len(ARMS) - len(WATCH_ONLY_ARMS) - len(FORECAST_ONLY_ARMS)}"
+    " + (CASE WHEN COALESCE(s.entry_type, 'pullback') = 'watch' THEN 1 ELSE 0 END)"
+    " + (CASE WHEN json_extract(p.forecast_json, '$.btc_4h.invalidation') IS NOT NULL"
+    " AND ((s.side = 'long' AND json_extract(p.forecast_json, '$.btc_4h.dir') = 'up')"
+    " OR (s.side = 'short' AND json_extract(p.forecast_json, '$.btc_4h.dir') = 'down'))"
+    " THEN 1 ELSE 0 END)")
+
+
+#: Setups advanced per walk pass (every 5 min), oldest first. 200 starved the
+#: newest once prompt v5 allowed 20 setups an hour (5 sized + 15 scouts): a
+#: watch lives up to 6h and its walk 12h more, so up to ~360 can be owed a
+#: verdict at once. Local candles and SQLite only; no exchange or Firestore.
+STEP_MAX_SETUPS = 500
+
+
 def step(engine: Any, *, now: Optional[float] = None, path: Optional[str] = None,
-         max_setups: int = 200, deriv_path: Optional[str] = None) -> Dict[str, int]:
+         max_setups: int = STEP_MAX_SETUPS, deriv_path: Optional[str] = None) -> Dict[str, int]:
     """Advance every accepted setup that is still owed a verdict on any arm.
 
     A row already ``resolved`` or ``insufficient`` is never overwritten. The one
@@ -678,11 +1065,13 @@ def step(engine: Any, *, now: Optional[float] = None, path: Optional[str] = None
         counts["geometry_repaired"] = repair_geometry(con)
         counts["fees_backfilled"] = repair_fees(con)
         setups = [dict(r) for r in con.execute(
-            "SELECT s.* FROM setups s WHERE s.status='accepted' AND (("
+            "SELECT s.*, p.forecast_json AS plan_forecast_json FROM setups s "
+            "LEFT JOIN plans p ON p.plan_id = s.plan_id WHERE s.status='accepted' AND (("
             " SELECT COUNT(*) FROM walks w WHERE w.setup_id=s.setup_id"
-            " AND w.status IN ('resolved','insufficient')) < ? "
+            " AND w.status IN ('resolved','insufficient')) < "
+            f" ({_REQUIRED_ARMS_SQL}) "
             f" OR EXISTS (SELECT 1 FROM walks w WHERE w.setup_id=s.setup_id AND {_NEEDS_REWALK})) "
-            "ORDER BY s.submitted_at LIMIT ?", (len(ARMS), int(max_setups)))]
+            "ORDER BY s.submitted_at LIMIT ?", (int(max_setups),))]
         store = getattr(engine, "data_store", None)
         buckets = getattr(store, "candles", None) or {}
         for s in setups:
@@ -694,7 +1083,8 @@ def step(engine: Any, *, now: Optional[float] = None, path: Optional[str] = None
             rewalk = bool(t and t["walk_v"] is None and t["status"] == "resolved"
                           and not t["unfilled"] and (t["filled_frac"] or 0) >= 0.999
                           and len(json.loads(s.get("entries_json") or "[]")) > 1)
-            arms = walk_setup(s, (buckets.get(s["symbol"]) or {}).get(TF), now)
+            arms = walk_setup(s, (buckets.get(s["symbol"]) or {}).get(TF), now,
+                              btc_cd=(buckets.get("BTCUSDT") or {}).get(TF))
             with con:
                 for arm, r in arms.items():
                     if arm in settled and not (arm == "tranche" and rewalk):
@@ -723,6 +1113,33 @@ def step(engine: Any, *, now: Optional[float] = None, path: Optional[str] = None
             counts[st] = counts.get(st, 0) + 1
         counts["funding_stamped"] = backfill_funding(
             con, deriv_path if deriv_path is not None else _deriv_path())
+        pcols = {r[1] for r in con.execute("PRAGMA table_info(plans)")}
+        if "forecast_scored_json" in pcols:
+            # Absent only on a ledger no submit has migrated yet: nothing to score.
+            try:
+                from src import analyst_judgement as _jd
+
+                with con:
+                    counts["forecasts_scored"] = _jd.score_forecasts(
+                        con, (buckets.get("BTCUSDT") or {}).get(TF), now)
+            except Exception as exc:  # noqa: BLE001 — never stops the walk
+                from src import fail_open
+
+                fail_open.record("analyst_walk.score_forecasts", exc)
+        # The pair book's level marks ride the same step and the same bars.
+        # A failure there is counted and never stops the walk.
+        try:
+            from src import analyst_pair_book as _pb
+
+            with con:
+                counts["marks_created"] = _pb.sync_marks(con)
+                for k, v in _pb.classify_marks(con, buckets, now).items():
+                    if v:
+                        counts[f"marks_{k}"] = v
+        except Exception as exc:  # noqa: BLE001
+            from src import fail_open
+
+            fail_open.record("analyst_walk.level_marks", exc)
     finally:
         con.close()
     return counts
@@ -848,15 +1265,28 @@ def book(feed_rows: List[Dict[str, Any]], now: float) -> Dict[str, Any]:
             "entry": r["entries"][0]["price"] if r["entries"] else None,
             "stop": r["stop"], "tp1": r["targets"][0] if r["targets"] else None,
             "p_target": r.get("p_target"), "mfe_pct": a.get("mfe_pct"),
-            "mae_pct": a.get("mae_pct")})
+            "mae_pct": a.get("mae_pct"), "size": r.get("size")})
     side = {s: sum(i["side"] == s for i in items) for s in ("long", "short")}
-    return {"n": len(items), "by_side": side,
+    # The desk's risk is in units, not setup counts. A setup from a prompt
+    # that stated no size (before v3.2) is not a desk position, and counting
+    # it as one would fill the budget with history (seen on v3.2's first run).
+    units = {s: round(sum(float(i["size"]) for i in items
+                          if i["side"] == s and i.get("size")), 2) for s in ("long", "short")}
+    unsized = {s: sum(i["side"] == s and i.get("size") is None for i in items)
+               for s in ("long", "short")}
+    passed = {s: sum(i["side"] == s and i.get("size") == 0 for i in items)
+              for s in ("long", "short")}
+    return {"n": len(items), "by_side": side, "units_by_side": units,
+            "unsized_by_side": unsized, "passed_by_side": passed,
             "active_by_side": {s: sum(i["side"] == s and i["state"] == "active"
                                       for i in items) for s in ("long", "short")},
             "symbols": sorted({i["symbol"] for i in items}), "setups": items,
             "note": ("Setups still pending (limit not reached, not expired), active "
                      "(filled, not yet stopped / targeted / timed out) or not walked yet. "
-                     "Alts move with BTC: same-side setups are one bet, not several.")}
+                     "Alts move with BTC: same-side setups are one bet, not several. "
+                     "units_by_side is the risk budget: the sum of size over open "
+                     "setups with size > 0; unsized (pre-v3.2) and passed (size 0) "
+                     "setups are counted apart and are not desk positions.")}
 
 
 def recent_closed(feed_rows: List[Dict[str, Any]], n: int = RECENT_CLOSED) -> List[Dict[str, Any]]:
@@ -942,6 +1372,12 @@ def _by_day(pairs: List[Tuple[Optional[str], float]]) -> Dict[str, Any]:
                      for d in sorted(days)]}
 
 
+def _day_ci(pairs: List[Tuple[Optional[str], float]]) -> Dict[str, Any]:
+    from src.analyst_judgement import day_clustered_ci
+
+    return day_clustered_ci(pairs)
+
+
 def _arm_block(arm: str, mine: List[Dict[str, Any]]) -> Dict[str, Any]:
     res = [r for r in mine if r["status"] == "resolved" and r.get("net_pct") is not None]
     excluded = [r for r in res if blend_defect(r)]
@@ -978,6 +1414,7 @@ def _arm_block(arm: str, mine: List[Dict[str, Any]]) -> Dict[str, Any]:
                        "basis": ("maker 0.02% / taker 0.05% by order type, plus recorded "
                                  "funding; slippage not modelled")},
         "by_day": _by_day([(_day(r.get("s_submitted_at")), v) for r, v in realized]),
+        "day_clustered": _day_ci([(_day(r.get("s_submitted_at")), v) for r, v in realized]),
     }
     if is_limit:
         out["with_unfilled_at_market"] = _arm_summary([float(r["net_pct"]) for r in res])
@@ -1015,6 +1452,193 @@ def _whatif(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
     out["unfilled_ran_to_tp1"] = sum(bool(r.get("unfilled")) and bool(r.get("tp1_before_fill"))
                                      for r in res)
     return out
+
+
+#: Arms reported beside the analyst inside each setup-type cell: its own
+#: market and mechanical controls, on the SAME setups, never pooled across.
+SPLIT_ARMS = ("analyst", "market", "fixed_rule")
+SPLIT_MIN_N = 20
+
+
+def _by_setup(rows: List[Dict[str, Any]], key: Callable[[Dict[str, Any]], Optional[str]]
+              ) -> Dict[str, Any]:
+    """Realized per setup posted, per cell, with the controls on the same setups.
+
+    A cell is a setup type (``archetype|side``) or a regime read
+    (``bias|side``). Each cell carries the analyst arm's fill rate and how its
+    fills ended, plus the market and fixed-rule arms over the same setups, so
+    the question "does this kind of setup pay, and does the analyst's entry add
+    anything to it" is answered in one row. ``thin`` marks a cell under
+    ``SPLIT_MIN_N`` posted setups: read n before the average.
+    """
+    cells: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
+    for r in rows:
+        if r["arm"] not in SPLIT_ARMS:
+            continue
+        if r["status"] != "resolved" or r.get("net_pct") is None or blend_defect(r):
+            continue
+        k = key(r)
+        if k is None:
+            continue
+        cells.setdefault(k, {}).setdefault(r["arm"], []).append(r)
+    out: Dict[str, Any] = {}
+    for k in sorted(cells):
+        arms = cells[k]
+        cell: Dict[str, Any] = {}
+        for arm in SPLIT_ARMS:
+            mine = arms.get(arm) or []
+            vals = [v for r in mine if (v := realized_pct(r)) is not None]
+            cell[arm] = {key_: v for key_, v in _arm_summary(vals).items()
+                         if key_ != "without_top_1pct"}
+        a = arms.get("analyst") or []
+        filled = [r for r in a if not r.get("unfilled")
+                  and r.get("exit_reason") not in NO_TRADE_EXITS]
+        exits: Dict[str, int] = {}
+        for r in filled:
+            exits[str(r.get("exit_reason"))] = exits.get(str(r.get("exit_reason")), 0) + 1
+        cell["analyst_fill_rate"] = round(len(filled) / len(a), 4) if a else None
+        cell["analyst_filled_avg_net_pct"] = (
+            round(sum(float(r["net_pct"]) for r in filled) / len(filled), 4)
+            if filled else None)
+        cell["analyst_filled_exits"] = exits
+        cell["thin"] = len(a) < SPLIT_MIN_N
+        out[k] = cell
+    return out
+
+
+def _cell(*fields: str) -> Callable[[Dict[str, Any]], Optional[str]]:
+    def key(r: Dict[str, Any]) -> Optional[str]:
+        vals = [r.get(f) for f in fields]
+        return None if any(v in (None, "") for v in vals) else "|".join(map(str, vals))
+    return key
+
+
+#: A plan submitted without ``prompt_version`` (prompts before it was asked
+#: for). Its own bucket: folding it into a named version would credit that
+#: prompt with setups it never wrote.
+UNSTAMPED_VERSION = "unstamped"
+
+
+def _is_pass(r: Dict[str, Any]) -> bool:
+    """A setup the analyst sized 0: studied, rejected, logged for comparison.
+
+    ``None`` is a prompt that stated no size (before v3.2) and stays a
+    trade; only an explicit zero is a pass.
+    """
+    s = r.get("s_size")
+    try:
+        return s is not None and float(s) == 0.0
+    except (TypeError, ValueError):
+        return False
+
+
+def _version_arms(rows_by_arm: Dict[str, List[Dict[str, Any]]]) -> Tuple[Dict[str, Any], set]:
+    cell: Dict[str, Any] = {}
+    days: set = set()
+    for arm in SPLIT_ARMS:
+        pairs = [(_day(r.get("s_submitted_at")), x) for r in rows_by_arm.get(arm) or []
+                 if (x := realized_pct(r)) is not None]
+        days.update(d for d, _ in pairs if d is not None)
+        summ = {k: x for k, x in _arm_summary([x for _, x in pairs]).items()
+                if k != "without_top_1pct"}
+        cell[arm] = {**summ, "day_clustered": _day_ci(pairs)}
+    return cell, days
+
+
+def _type_scorecard(rows_by_arm: Dict[str, List[Dict[str, Any]]]) -> Dict[str, Any]:
+    """Per setup type (``archetype|side``) inside one population of one version.
+
+    This is the v5 promotion read: a type earns trades only when its own
+    analyst arm beats zero and its market arm with an interval that says so.
+    ``n_moves`` counts distinct symbol·side·day: an hourly scout that re-logs
+    one move is one piece of evidence, not twelve (#816, a throttle on rate is
+    not a throttle on evidence). Read ``n_moves`` and the interval before the
+    mean.
+    """
+    key = _cell("s_archetype", "s_side")
+    cells: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
+    for arm, rs in rows_by_arm.items():
+        for r in rs:
+            k = key(r)
+            if k is not None:
+                cells.setdefault(k, {}).setdefault(arm, []).append(r)
+    out: Dict[str, Any] = {}
+    for k in sorted(cells):
+        arms, _ = _version_arms(cells[k])
+        a = cells[k].get("analyst") or []
+        arms["n_moves"] = len({(r.get("s_symbol"), r.get("s_side"),
+                                _day(r.get("s_submitted_at"))) for r in a})
+        arms["thin"] = len(a) < SPLIT_MIN_N
+        out[k] = arms
+    return out
+
+
+def by_prompt_version(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Realized per setup TAKEN, per prompt version, with day-clustered CIs.
+
+    A prompt change is a new population (2026-12-01, owner chose to replace
+    the prompt on the one hourly task rather than run two agents). So each
+    version gets its own result for the analyst arm and for the market and
+    fixed-rule arms on the SAME setups, each with a 95% interval from
+    resampling whole days. The span of days is published beside it, because
+    two versions judged on different days are also judged on different
+    markets: compare each version against its own market arm first, and
+    only then versions against each other.
+
+    Passes (``size: 0``) are kept out of the arms and published under
+    ``passed`` (2026-12-04). v3.2 and v4 ask the analyst to log a setup it
+    studied and rejected at size 0, and this is the number the 30-day v4
+    decision reads. Pooled, a winning pass offset a losing trade: v4's first
+    day read +0.01%/setup while its two trades averaged -1.31% and its two
+    passes +1.34%. A pass is evidence about selectivity (taken vs passed on
+    the same days), never a trade.
+    """
+    groups: Dict[str, Dict[str, Dict[str, List[Dict[str, Any]]]]] = {}
+    for r in rows:
+        if r["arm"] not in SPLIT_ARMS:
+            continue
+        if r["status"] != "resolved" or r.get("net_pct") is None or blend_defect(r):
+            continue
+        v = r.get("s_prompt_version") or UNSTAMPED_VERSION
+        bucket = "passed" if _is_pass(r) else "taken"
+        groups.setdefault(str(v), {}).setdefault(bucket, {}) \
+            .setdefault(r["arm"], []).append(r)
+    out: Dict[str, Any] = {}
+    for v in sorted(groups):
+        cell, days = _version_arms(groups[v].get("taken") or {})
+        passed, pdays = _version_arms(groups[v].get("passed") or {})
+        a = (groups[v].get("taken") or {}).get("analyst") or []
+        n_pass = len((groups[v].get("passed") or {}).get("analyst") or [])
+        cell["population"] = "taken: size > 0, or no size stated (before v3.2)"
+        cell["by_setup"] = _type_scorecard(groups[v].get("taken") or {})
+        cell["passed"] = {**passed, "n": n_pass,
+                          "by_setup": _type_scorecard(groups[v].get("passed") or {}),
+                          "note": "size 0: logged, not taken, walked anyway (a rejected "
+                                  "setup under v3.2/v4, a scouted move under v5); "
+                                  "not in the arms above"}
+        days |= pdays
+        cell["first_day"] = min(days) if days else None
+        cell["last_day"] = max(days) if days else None
+        cell["n_days"] = len(days)
+        cell["thin"] = len(a) < SPLIT_MIN_N
+        out[v] = cell
+    return out
+
+
+def _judgement(path: str, analyst_rows: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Phase 3: size, the BTC forecast, and stop diagnostics."""
+    from src import analyst_judgement as J
+
+    res = [r for r in analyst_rows if r["status"] == "resolved" and not blend_defect(r)]
+    pairs = [(r.get("s_size"), _day(r.get("s_submitted_at")), v)
+             for r in res if (v := realized_pct(r)) is not None]
+    con = _connect(path)
+    try:
+        fc = J.forecast_summary(con)
+    finally:
+        con.close()
+    return {"size": J.size_split(pairs), "forecast": fc,
+            "stop_diagnostics": J.stop_diagnostics(res)}
 
 
 # ── the comparison the spec asked for: the existing system, same window ─────
@@ -1068,28 +1692,6 @@ def existing_signals(since: Optional[float], now: float,
     }
 
 
-def _slices(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """The analyst and market arms by prompt version, and the analyst arm by
-    archetype and side. A prompt change is judged on its own rows; pooling
-    versions makes every new prompt look like the old one."""
-    def by(arm: str, key) -> Dict[str, Any]:
-        g: Dict[str, List[float]] = {}
-        for r in rows:
-            if r["arm"] != arm or r["status"] != "resolved" or blend_defect(r):
-                continue
-            v = realized_pct(r)
-            if v is not None:
-                g.setdefault(key(r), []).append(v)
-        return {k: _arm_summary(v) for k, v in sorted(g.items())}
-
-    pv = lambda r: r.get("s_prompt") or "unstamped (v1)"  # noqa: E731
-    return {
-        "by_prompt_version": {arm: by(arm, pv) for arm in ("analyst", "market", "tranche")},
-        "analyst_by_archetype_side": by(
-            "analyst", lambda r: f"{r.get('s_archetype') or '?'} {r.get('s_side') or '?'}"),
-    }
-
-
 def summary(path: Optional[str] = None, now: Optional[float] = None,
             record_path: Optional[str] = None) -> Dict[str, Any]:
     """What ``read.analyst_outcomes`` returns. Per arm, never pooled."""
@@ -1103,11 +1705,11 @@ def summary(path: Optional[str] = None, now: Optional[float] = None,
         return {"readable": False, "reason": "no_ledger_yet"}
     con = _connect(path)
     try:
-        pcols = {r[1] for r in con.execute("PRAGMA table_info(plans)")}
-        pver = "p.prompt_version" if "prompt_version" in pcols else "NULL"
         rows = [dict(r) for r in con.execute(
             "SELECT w.*, s.submitted_at AS s_submitted_at, s.entries_json AS s_entries, "
-            f"s.archetype AS s_archetype, s.side AS s_side, {pver} AS s_prompt "
+            "s.side AS s_side, s.archetype AS s_archetype, p.bias AS s_bias, s.symbol AS s_symbol, "
+            "COALESCE(s.entry_type, 'pullback') AS s_entry_type, s.size AS s_size, "
+            "s.entry_dist_atr AS s_entry_dist_atr, p.prompt_version AS s_prompt_version "
             "FROM walks w LEFT JOIN setups s ON s.setup_id = w.setup_id "
             "LEFT JOIN plans p ON p.plan_id = s.plan_id")]
         first = con.execute("SELECT MIN(submitted_at) FROM setups "
@@ -1123,7 +1725,11 @@ def summary(path: Optional[str] = None, now: Optional[float] = None,
             "analyst_split": _split(analyst_rows),
             "analyst_whatif": _whatif(analyst_rows),
             "existing_signals": existing_signals(first, now, record_path),
-            **_slices(rows),
+            "by_setup": _by_setup(rows, _cell("s_archetype", "s_side")),
+            "by_bias": _by_setup(rows, _cell("s_bias", "s_side")),
+            "by_entry_type": _by_setup(rows, _cell("s_entry_type", "s_side")),
+            "by_prompt_version": by_prompt_version(rows),
+            "judgement": _judgement(path, analyst_rows),
             "calibration": _calibration(path),
             "active_book": book(frows, now),
             "recent_closed": recent_closed(frows),
@@ -1133,8 +1739,10 @@ def summary(path: Optional[str] = None, now: Optional[float] = None,
                      "'missed_market' the unfilled rows alone, a selected counterfactual. "
                      "'cost_model' charges maker/taker by order type plus recorded funding. "
                      "A market entry already past its own target or stop is no_valid_trade "
-                     "at 0.00%. Stop first on an ambiguous 5m bar. Read n, and by_day, "
-                     "before any average.")}
+                     "at 0.00%. Stop first on an ambiguous 5m bar. 'by_setup' (archetype|side) "
+                     "and 'by_bias' (plan bias|side) split the realized result per cell, "
+                     "with market and fixed_rule on the same setups; a 'thin' cell has "
+                     "fewer than 20 setups. Read n, and by_day, before any average.")}
 
 
 # ── the feed: each accepted setup read as a signal (ops-only) ───────────────
@@ -1171,7 +1779,7 @@ def _arm_view(w: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     return {k: w.get(k) for k in ("status", "reason", "unfilled", "filled_frac", "entry",
                                    "entry_at", "exit", "exit_at", "exit_reason",
                                    "gross_pct", "net_pct", "mfe_pct", "mae_pct",
-                                   "updated_at")}
+                                   "updated_at", "watch_state")}
 
 
 def feed(limit: int = 100, path: Optional[str] = None,
@@ -1237,6 +1845,8 @@ def feed(limit: int = 100, path: Optional[str] = None,
             "submitted_at": s["submitted_at"], "expires_at": s.get("expires_at"),
             "symbol": s.get("symbol"), "side": s.get("side"),
             "archetype": s.get("archetype"), "plan_mode": s.get("plan_mode"),
+            "entry_type": s.get("entry_type") or "pullback",
+            "watch": json.loads(s["watch_json"]) if s.get("watch_json") else None,
             "bias": s.get("plan_bias"), "plan_notes": s.get("plan_notes"),
             "price_at_submit": s.get("price_at_submit"), "atr_1h": s.get("atr_1h"),
             "entries": [{"price": float(e["price"]), "weight": float(e.get("weight") or 0)}
@@ -1246,7 +1856,7 @@ def feed(limit: int = 100, path: Optional[str] = None,
             "entry_dist_atr": (round(abs(e1 - float(s["price_at_submit"])) / float(s["atr_1h"]), 3)
                                if e1 is not None and s.get("price_at_submit")
                                and s.get("atr_1h") else None),
-            "pos_in_7d": s.get("pos_in_7d"),
+            "pos_in_7d": s.get("pos_in_7d"), "size": s.get("size"),
             "book_same_side": s.get("book_same_side"),
             "invalidation": s.get("invalidation"), "scenario": s.get("scenario"),
             "p_target": s.get("p_target"),

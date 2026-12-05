@@ -365,7 +365,7 @@ def test_existing_signals_states_why_it_cannot_answer(tmp_path):
     assert out == {"readable": False, "reason": "missing"}
 
 
-def test_summary_slices_by_prompt_version_and_archetype(tmp_path, monkeypatch):
+def test_summary_carries_the_existing_signals_comparison(tmp_path, monkeypatch):
     _ledger(tmp_path, monkeypatch, [{"archetype": "trend_pullback"}])
     con = P.get_ledger()._connect()
     with con:
@@ -375,6 +375,8 @@ def test_summary_slices_by_prompt_version_and_archetype(tmp_path, monkeypatch):
     W.step(type("E", (), {"data_store": _store(bars)})(), now=NOW, deriv_path="")
     rec = _record(tmp_path, [("QCB", "SHORT", 1.07, T0 + 3600)])
     out = W.summary(now=NOW, record_path=rec)
-    assert out["by_prompt_version"]["analyst"]["v2.5-2026-11-27"]["n"] == 1
-    assert out["analyst_by_archetype_side"]["trend_pullback long"]["n"] == 1
+    # by_prompt_version is the per-version split (version -> cell), never the
+    # 11-27 draft's arm -> version slice this branch first carried.
+    assert out["by_prompt_version"]["v2.5-2026-11-27"]["analyst"]["n"] == 1
+    assert "analyst_by_archetype_side" not in out
     assert out["existing_signals"]["n"] == 1
