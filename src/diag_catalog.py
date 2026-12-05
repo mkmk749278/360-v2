@@ -175,6 +175,9 @@ async def run_async(key: str, engine: Any,
     import asyncio
 
     out = run(key, engine, args, _offload=False)
+    # Time this entry held the event loop. Everything else in the engine waits
+    # on it, so it is published apart from the total (2026-12-05).
+    out["loop_sec"] = out.get("took_sec")
     entry = _REGISTRY.get(key)
     if not out.get("ok") or entry is None or entry.offload is None:
         return out
@@ -522,11 +525,23 @@ def _deriv_recorder(ctx: Ctx) -> Dict[str, Any]:
     return _dr.summary()
 
 
+# The analyst ledger reads below are SQLite work over the whole ledger (the
+# outcomes summary resamples every day of it). They touch no engine state, so
+# ``fn`` only copies the arguments and ``offload`` does the read in a worker
+# thread. Run in the loop, as they were until 2026-12-05, a ledger write lock
+# held by the walk could park the event loop for up to ``timeout=10`` per
+# connect, and every queued diag request behind it timed out together.
+
+
 def _analyst_plans(ctx: Ctx) -> Dict[str, Any]:
-    """Recent analyst plans from the engine's ledger."""
+    """Recent analyst plans: the argument here, the read in ``offload``."""
+    return {"limit": int(ctx.args.get("limit") or 5)}
+
+
+def _analyst_plans_read(prep: Dict[str, Any]) -> Dict[str, Any]:
     from src import analyst_plan as _ap
 
-    return _ap.get_ledger().recent(int(ctx.args.get("limit") or 5))
+    return _ap.get_ledger().recent(int(prep["limit"]))
 
 
 def _analyst_submit_plan(ctx: Ctx) -> Dict[str, Any]:
@@ -578,14 +593,20 @@ def _note_analyst_read(symbol: str, kind: str) -> None:
 
 
 def _analyst_book(ctx: Ctx) -> Dict[str, Any]:
-    """The analyst's memory of one coin: level outcomes, notes, setups."""
-    from src import analyst_pair_book as _pb
-
+    """The analyst's memory of one coin: the argument here, the read in ``offload``."""
     symbol = _symbol_arg(ctx)
     if symbol is None:
         return {"readable": False, "reason": "symbol must look like XXXUSDT"}
     _note_analyst_read(symbol, "book")
-    return _pb.pair_book(symbol)
+    return {"symbol": symbol}
+
+
+def _analyst_book_read(prep: Dict[str, Any]) -> Dict[str, Any]:
+    if "symbol" not in prep:          # the refusal from ``fn`` passes through
+        return prep
+    from src import analyst_pair_book as _pb
+
+    return _pb.pair_book(prep["symbol"])
 
 
 def _analyst_flow(ctx: Ctx) -> Dict[str, Any]:
@@ -630,21 +651,36 @@ def _render_chart_image(prep: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _analyst_outcomes(ctx: Ctx) -> Dict[str, Any]:
-    """Per-arm outcomes of the analyst's accepted setups (dark walk)."""
+    """Per-arm outcomes of the analyst's setups: nothing to copy, read in ``offload``."""
+    return {}
+
+
+def _analyst_outcomes_read(prep: Dict[str, Any]) -> Dict[str, Any]:
     from src import analyst_walk as _aw
 
     return _aw.summary()
 
 
 def _analyst_feed(ctx: Ctx) -> Dict[str, Any]:
-    """Each accepted analyst setup as a signal card (dark, ops-only)."""
-    from src import analyst_walk as _aw
-
+    """Each accepted analyst setup as a signal card: the argument here, the read in ``offload``."""
     try:
         limit = int(ctx.args.get("limit") or 100)
     except (TypeError, ValueError):
         limit = 100
-    return _aw.feed(limit)
+    return {"limit": limit}
+
+
+def _diag_timing(ctx: Ctx) -> Dict[str, Any]:
+    """How long each diag request waited, held the loop and ran; loop stalls."""
+    from src import diag_consumer
+
+    return diag_consumer.timing_snapshot()
+
+
+def _analyst_feed_read(prep: Dict[str, Any]) -> Dict[str, Any]:
+    from src import analyst_walk as _aw
+
+    return _aw.feed(int(prep["limit"]))
 
 
 def _desk(ctx: Ctx) -> Dict[str, Any]:
@@ -1019,7 +1055,7 @@ for _e in (
           "The last few plans the hourly analyst submitted: each setup accepted "
           "or rejected with its named reason, the resolved entry/stop/targets, "
           "and rejection totals by reason. Read-only.",
-          _analyst_plans),
+          _analyst_plans, offload=_analyst_plans_read),
     Entry("read.analyst_scan", "Analyst — whole-universe scan", "read",
           "One compact row per universe pair: price, change 1h/4h/24h/7d, 1h-ATR %, "
           "24h volume surge, position in the 7-day range, funding and 24h OI change. "
@@ -1042,7 +1078,7 @@ for _e in (
           "how price treated it (respected / broke / swept and reclaimed / untested), "
           "its own earlier notes labelled as hypotheses, and its last setups there. "
           "Read-only.",
-          _analyst_book),
+          _analyst_book, offload=_analyst_book_read),
     Entry("read.analyst_profile", "Analyst — pair profile", "read",
           "How one coin behaves (arg: symbol), from stored candles: beta and "
           "correlation to BTC (1h, 4h, split on BTC up and down bars, last 48h), "
@@ -1061,18 +1097,24 @@ for _e in (
           "a 0.07% round trip, with and without the top 1%. Realized per setup "
           "posted: an unfilled limit earns 0.00%. Split by setup type and by bias. "
           "Read n first.",
-          _analyst_outcomes),
+          _analyst_outcomes, offload=_analyst_outcomes_read),
     Entry("read.analyst_feed", "Analyst — signal feed (dark)", "read",
           "Every accepted analyst setup as a signal: symbol, side, entry/stop/"
           "targets, scenario and p_target, its state (pending, active, TP hit, SL "
           "hit, time exit, not filled) and net PnL from the dark walk, with the "
           "market and fixed-rule arms beside it (arg: limit <= 300). Ops-only; "
           "reaches no subscriber or order. Read-only.",
-          _analyst_feed),
+          _analyst_feed, offload=_analyst_feed_read),
     Entry("read.desk", "Desk — what the app's Desk tab reads", "read",
           "The analyst desk exactly as GET /api/desk serves it: latest brief and "
           "its freshness, BTC context, the plan log, setups with their walk state, "
           "and the forward-measured record. Display only. Read-only.", _desk),
+    Entry("read.diag_timing", "Diag channel timing + loop stalls", "read",
+          "Every diag request since boot, per entry: queue wait, time holding the "
+          "event loop, total run time, and how many answered after the API had "
+          "given up. Beside it, an independent loop-lag sampler with its recent "
+          "stalls. Read this when a tool says the engine did not answer. Read-only.",
+          _diag_timing),
     Entry("read.loop", "Loop + host counters", "read",
           "Scan cycle, snapshot writer, edge store and CPU-against-quota in one "
           "read.", _loop_snapshot),

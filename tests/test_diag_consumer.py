@@ -82,3 +82,61 @@ def test_consumer_is_started_in_isolated_mode_behind_its_switch():
     src = inspect.getsource(bootstrap)
     assert "DiagConsumer(engine, engine._redis_client).start()" in src
     assert DIAG_CONSUMER_ENABLED is True
+
+
+# ── timing (2026-12-05) ─────────────────────────────────────────────────────
+
+@pytest.fixture
+def clean_timing():
+    with diag_consumer._timing_lock:
+        diag_consumer._by_key.clear()
+        diag_consumer._slow.clear()
+        diag_consumer._lag_ring.clear()
+        diag_consumer._lag.update(samples=0, max_s=0.0, stalls=0, started_at=None)
+    yield
+
+
+async def test_each_request_is_timed_and_a_late_one_is_named(clean_timing):
+    late_age = diag_consumer._poll_timeout() + 5      # the API has given up
+    bridge = _Bridge([_env("fast"), _env("late", age=late_age)])
+    c = diag_consumer.DiagConsumer(object(), bridge)
+    await _run_until_drained(c, bridge, 2)
+    snap = diag_consumer.timing_snapshot()
+    k = snap["by_key"]["read.scan_executor"]
+    assert k["n"] == 2 and k["late"] == 1
+    assert k["max_wait_s"] >= late_age - 1
+    assert [s["late"] for s in snap["slow"]] == [True], "only the late one is slow"
+    out = json.loads(bridge.client.kv[_store.KEY_DIAG_RESULT_PREFIX + "fast"])
+    assert "queue_wait_sec" in out and "loop_sec" in out
+
+
+def test_an_envelope_with_no_queue_time_is_unknown_not_fast(clean_timing):
+    diag_consumer.record_request("read.x", None, 0.01, 0.01, True)
+    snap = diag_consumer.timing_snapshot()
+    assert snap["slow"][0]["wait_s"] is None and snap["by_key"]["read.x"]["late"] == 0
+
+
+async def test_the_lag_sampler_sees_a_blocked_loop(clean_timing):
+    task = asyncio.create_task(diag_consumer.loop_lag_sampler())
+    await asyncio.sleep(0.6)
+    time.sleep(2.0)                   # hold the loop, as a sync SQLite wait would
+    await asyncio.sleep(0.6)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    lag = diag_consumer.timing_snapshot()["loop_lag"]
+    assert lag["running"] and lag["stalls"] >= 1 and lag["max_s"] >= 1.0
+
+
+async def test_the_sampler_stops_with_the_consumer(clean_timing):
+    bridge = _Bridge([])
+    c = diag_consumer.DiagConsumer(object(), bridge)
+    await _run_until_drained(c, bridge, 0)
+    await asyncio.sleep(0)
+    assert not [t for t in asyncio.all_tasks() if t.get_name() == "diag_loop_lag"]
+
+
+def test_the_timing_read_is_in_the_catalog():
+    from src import diag_catalog
+    out = diag_catalog.run("read.diag_timing", object(), {})
+    assert out["ok"] and "loop_lag" in out["result"] and "by_key" in out["result"]

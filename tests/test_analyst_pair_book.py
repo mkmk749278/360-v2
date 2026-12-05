@@ -147,3 +147,72 @@ def test_the_walk_step_is_what_creates_the_marks(ledger):
     assert counts.get("marks_created") == 4, counts
     con = sqlite3.connect(ledger.path)
     assert con.execute("SELECT COUNT(*) FROM level_marks").fetchone()[0] == 4
+
+
+# ── 2026-12-05: filter before the limit, and the read off the event loop ────
+
+def test_the_book_keeps_a_coins_setups_however_many_newer_ones_exist(ledger, monkeypatch):
+    """pair_book took the newest FEED_MAX setups of EVERY coin, then filtered.
+
+    With 564 accepted setups against a cap of 300, a coin's older setups fell
+    out of the analyst's memory of it. Shrinking the cap reproduces that on a
+    small ledger: the pre-fix code returns no ETH setup here.
+    """
+    from src import analyst_walk as W
+
+    eng, ids = _setup_engine()
+    assert P.submit(_plan(ids), eng, now=NOW, admission=ADMIT)["n_accepted"] == 1
+    con = sqlite3.connect(ledger.path)
+    con.row_factory = sqlite3.Row
+    row = dict(con.execute("SELECT * FROM setups WHERE symbol='ETHUSDT'").fetchone())
+    cols = list(row)
+    with con:
+        for i in range(12):
+            r = dict(row, setup_id=f"{row['setup_id']}_x{i}", symbol="SOLUSDT",
+                     submitted_at=row["submitted_at"] + 60 * (i + 1))
+            con.execute(f"INSERT INTO setups ({','.join(cols)}) VALUES "
+                        f"({','.join('?' * len(cols))})", [r[c] for c in cols])
+    con.close()
+    monkeypatch.setattr(W, "FEED_MAX", 10)
+    assert all(r["symbol"] == "SOLUSDT" for r in W.feed(limit=10)["rows"])
+    book = B.pair_book("ETHUSDT")
+    assert len(book["setups"]) == 1, "the ETH setup is older than ten SOL ones"
+    only = W.feed(limit=10, symbol="ETHUSDT")
+    assert only["n_accepted_total"] == 1 and only["rows"][0]["symbol"] == "ETHUSDT"
+
+
+@pytest.mark.parametrize("key, args", [
+    ("read.analyst_book", {"symbol": "ETHUSDT"}),
+    ("read.analyst_plans", {"limit": 3}),
+    ("read.analyst_outcomes", {}),
+    ("read.analyst_feed", {"limit": 5}),
+])
+async def test_ledger_reads_run_in_a_worker_thread_not_the_event_loop(ledger, key, args):
+    """A ledger read in the loop could wait 10s per connect on the walk's write
+    lock, parking the whole engine and timing out every queued diag call."""
+    import threading
+
+    from src import analyst_walk as W
+
+    entry = diag_catalog._REGISTRY[key]
+    assert entry.offload is not None, f"{key} must do its SQLite work in offload"
+    seen = []
+    targets = {"read.analyst_book": (B, "pair_book"), "read.analyst_plans": (None, None),
+               "read.analyst_outcomes": (W, "summary"), "read.analyst_feed": (W, "feed")}
+    mod, name = targets[key]
+    if mod is not None:
+        real = getattr(mod, name)
+
+        def spy(*a, **kw):
+            seen.append(threading.current_thread() is threading.main_thread())
+            return real(*a, **kw)
+        setattr(mod, name, spy)
+    try:
+        out = await diag_catalog.run_async(key, _setup_engine()[0], args)
+    finally:
+        if mod is not None:
+            setattr(mod, name, real)
+    assert out["ok"], out
+    assert out["loop_sec"] is not None and out["took_sec"] >= out["loop_sec"]
+    if mod is not None:
+        assert seen == [False], "the read ran on the event-loop thread"
