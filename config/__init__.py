@@ -1687,6 +1687,13 @@ DERIV_RECORDER_ENABLED: bool = _safe_bool("DERIV_RECORDER_ENABLED", "false")
 #: ~15s cycle. false = writer drain only (the old latency). No vendor or
 #: Firestore calls of its own; inert while the queue is empty.
 DIAG_CONSUMER_ENABLED: bool = _safe_bool("DIAG_CONSUMER_ENABLED", "true")
+#: Diag requests the consumer serves at once (2026-12-05). Served one at a
+#: time, a ~14s read (read.analyst_outcomes) at the head of the queue made
+#: every request behind it miss the API's 25s poll. Each entry's ``fn`` still
+#: runs on the loop one at a time (it is synchronous); only offloaded
+#: worker-thread parts overlap. Small on purpose: these are reads, and a
+#: flood must not fan out into the executor.
+DIAG_CONSUMER_CONCURRENCY: int = _safe_int("DIAG_CONSUMER_CONCURRENCY", "4")
 #: Dark forward walk of accepted analyst setups (src/analyst_walk.py, spec
 #: step 4). Measurement flag, default ON: local candles + the local analyst
 #: SQLite only, no vendor or Firestore call, reaches no subscriber or order.

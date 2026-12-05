@@ -144,3 +144,59 @@ def test_the_timing_read_is_in_the_catalog():
     from src import diag_catalog
     out = diag_catalog.run("read.diag_timing", object(), {})
     assert out["ok"] and "loop_lag" in out["result"] and "by_key" in out["result"]
+
+
+# ── bounded concurrency (2026-12-05) ────────────────────────────────────────
+
+def _fake_run(slow_s):
+    async def run_async(key, engine, args=None):
+        if key == "read.slow":
+            await asyncio.sleep(slow_s)          # stands in for an offloaded read
+        return {"ok": True, "key": key, "took_sec": 0.0, "loop_sec": 0.0}
+    return run_async
+
+
+async def _until(pred, limit=0.25):
+    deadline = time.monotonic() + limit
+    while time.monotonic() < deadline and not pred():
+        await asyncio.sleep(0.005)
+    return pred()
+
+
+async def test_a_slow_request_does_not_hold_up_the_ones_behind_it(clean_timing, monkeypatch):
+    """Live, 2026-12-05: read.analyst_outcomes took ~14s at the head of a
+    serial queue and the chart and book calls behind it missed the 25s poll."""
+    from src import diag_catalog
+    monkeypatch.setattr(diag_catalog, "run_async", _fake_run(0.4))
+    monkeypatch.setattr("config.DIAG_CONSUMER_CONCURRENCY", 4)
+    # brpop pops from the end, so the slow request is served first.
+    bridge = _Bridge([_env("fast", key="read.fast"), _env("slow", key="read.slow")])
+    c = diag_consumer.DiagConsumer(object(), bridge)
+    task = asyncio.create_task(c.start())
+    kv = bridge.client.kv
+    try:
+        assert await _until(lambda: _store.KEY_DIAG_RESULT_PREFIX + "fast" in kv)
+        assert _store.KEY_DIAG_RESULT_PREFIX + "slow" not in kv, "fast answered first"
+        assert await _until(lambda: _store.KEY_DIAG_RESULT_PREFIX + "slow" in kv, 1.0)
+    finally:
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+
+async def test_concurrency_is_bounded(clean_timing, monkeypatch):
+    from src import diag_catalog
+    monkeypatch.setattr(diag_catalog, "run_async", _fake_run(0.4))
+    monkeypatch.setattr("config.DIAG_CONSUMER_CONCURRENCY", 1)
+    bridge = _Bridge([_env("fast", key="read.fast"), _env("slow", key="read.slow")])
+    c = diag_consumer.DiagConsumer(object(), bridge)
+    task = asyncio.create_task(c.start())
+    try:
+        assert not await _until(
+            lambda: _store.KEY_DIAG_RESULT_PREFIX + "fast" in bridge.client.kv, 0.2), \
+            "with a bound of 1 the fast request waits behind the slow one"
+        assert bridge.client.list, "unserved requests stay in Redis, not in tasks"
+    finally:
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task

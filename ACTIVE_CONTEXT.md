@@ -25,6 +25,14 @@ within 25s"; the same 9 calls answered in ≤3.1s an hour later.
   money-path finding (scanner and monitor share the loop).
 - **Prompt (still v5.0):** retry every failed call once on its own, and no
   coin is logged without a 15m chart. Applied to the scheduled task 03:21 UTC.
+- **#1124 was not enough (measured after its deploy, 03:42 UTC):** the same
+  burst plus `plan_outcomes` and `recent_plans` failed 5 of 11 again.
+  `read.analyst_outcomes` takes **~14s** on its own (23s inside the burst),
+  and the consumer still served one request at a time, so moving work to a
+  thread did not stop it blocking the queue. Follow-up: the consumer serves up
+  to `DIAG_CONSUMER_CONCURRENCY` (4) at once. **Still open:** `plan_outcomes`
+  itself is ~14s of pure Python in a thread every hour; read `read.diag_timing`'s
+  loop lag to see what that costs the loop before deciding to cache it.
 
 ## 2026-12-05 — the analyst measured per prompt version
 

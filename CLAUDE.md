@@ -2731,6 +2731,15 @@ python -m src.main
   newest 300 rows, a truncate-before-filter defect, so the analyst's memory of
   a coin shrank as the ledger grew.
 
+  **And the first fix did not hold, which is the part worth keeping.** #1124
+  moved the reads into threads and was verified by tests that asserted the
+  read ran off the main thread. True, and beside the point: the consumer still
+  awaited each request before popping the next, so a 14s read in a thread
+  blocked the queue exactly as before. Replaying the live burst after the
+  deploy showed it in one call. **Off the loop is not off the queue**: when the
+  symptom is a queue timing out, the test has to drive the queue, a slow
+  request then a fast one, and assert the fast one answers first.
+
 - **A queued control is a request, and its answer must be published where the
   request was made.** In isolated mode `POST /api/auto-mode` wrote a Redis
   command and returned success; the engine applied it at the end of its next
