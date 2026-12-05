@@ -4,6 +4,24 @@
 
 ---
 
+## 2026-12-05 — the analyst measured per prompt version
+
+Owner: *"we need to measure AI analyst per version; v5 prompt seems to be good."*
+- **Defect, fixed (#1123):** the per-version and per-type arms were not on
+  the same setups. The market arm resolves at submit, before a resting
+  limit does. v5 scouts read analyst n=59 vs market n=73. `same_setups()`
+  now holds a control back until its analyst arm resolves.
+- **New:** `paired` (analyst minus market per setup, day CI) per version
+  and per type; `promotion` (v5 §3A, each condition, `None` = no CI yet);
+  `analyst_open`. Ops #254 renders it as the "Per prompt version" card on
+  `/analyst`.
+- **v5 so far (read 12-05, pre-fix, unpaired):** 2 days, 2 trades
+  (+7.78% BRT short, 0.00% unfilled), 59 resolved scouts at +0.64% against
+  market +1.05% on an overlapping set. That is one market phase (shorts
+  carried it: breakout_retest|short +1.59%, longs −0.95%). No type has
+  5 days, so none can be promoted yet. **Not evidence v5 is good.** Re-read
+  the paired Δ once v5 has ≥ 5 days, then again at 30.
+
 ## 2026-12-04 — analyst prompt v5: scout every move, trade only what earns it
 
 Owner: *"find all the moves as much as we can … as AI it can do a lot more
