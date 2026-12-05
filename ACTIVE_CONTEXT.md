@@ -177,6 +177,23 @@ ship it.
   whose interval excludes zero, −0.37% [−0.76, −0.04]: holding half for TP2
   inside a 12h cap gives back more than it gains.
 
+## 2026-11-27 — analyst vs the existing system (standing comparison)
+
+Owner: *"which is actually better, analyst or existing paths system."*
+`read.analyst_outcomes` now carries `existing_signals`: the delivered closed
+signals in the analyst's window, from the recorded track record, net of the
+same 0.07%. (Merged 2026-12-05 #1108; its draft per-version slice was dropped
+there, superseded by `by_prompt_version`.) Findings, verified on live data,
+are in `docs/ANALYST_REFINEMENT_2026_11_27.md`:
+- Same 7 days: existing +0.17%/signal (404) vs analyst −0.12%/setup (225).
+  The day-clustered intervals overlap; not settled.
+- The analyst's limit entries cost it money against its own picks at market in
+  both prompt periods. v1 picks at market were +0.81% (n 76), a selection
+  hypothesis, not a finding.
+- Existing 30d: +0.07% net, about 0 without the top 1%. Only
+  `QUIET_COMPRESSION_BREAK` SHORT has an interval excluding zero (159 signals,
+  +0.40%, +0.10…+0.69). Any routing change is the owner's call on `/control/routing`.
+
 ## 2026-11-27 — analyst walk v2: measurement integrity
 
 Owner uploaded an outside blueprint and asked for analyst refinement. Every

@@ -163,7 +163,9 @@ SWING_BARS = 2          # a 1h swing needs this many lower highs / higher lows e
 #: Exit reasons that mean no trade was taken: zero fees, zero funding.
 NO_TRADE_EXITS = ("no_trade", "no_valid_trade", "no_rule_setup")
 #: Arms named by the spec and deliberately not built in this module yet.
-ARMS_NOT_BUILT = ("existing_signals",)
+#: ``existing_signals`` is built (2026-11-27) as a WINDOW comparison, not a
+#: per-setup arm: see :func:`existing_signals`.
+ARMS_NOT_BUILT: Tuple[str, ...] = ()
 
 # The fixed rule (spec §1: "if a fixed rule on the same level menu matches the
 # analyst net of fees, the model added nothing"). Fixed before any data, and
@@ -1728,7 +1730,59 @@ def _judgement(path: str, analyst_rows: List[Dict[str, Any]]) -> Dict[str, Any]:
             "stop_diagnostics": J.stop_diagnostics(res)}
 
 
-def summary(path: Optional[str] = None, now: Optional[float] = None) -> Dict[str, Any]:
+# ── the comparison the spec asked for: the existing system, same window ─────
+
+
+def existing_signals(since: Optional[float], now: float,
+                     record_path: Optional[str] = None) -> Dict[str, Any]:
+    """The engine's DELIVERED signals that closed inside the analyst's window.
+
+    Read from the closed-signal record that ``/track-record`` and the app's
+    Pulse read (``track_record.load_rows``: recorded by ``trade_monitor``,
+    never reconstructed). Each row is its blended ``pnl_pct`` minus the same
+    flat 0.07% the analyst arms are charged, so the two are net on one basis.
+
+    Not a per-setup arm: the existing system trades its own symbols at its own
+    times. What is comparable is the same calendar window, per trade and per
+    day. Its rows are bucketed by CLOSE day and the analyst's by SUBMIT day;
+    the analyst's hold is at most expiry + 12h, so the two calendars differ by
+    under a day, and the note says so rather than pretending they align.
+    """
+    from src import track_record
+
+    if since is None:
+        return {"readable": False, "reason": "no_analyst_setup_yet"}
+    rows, err = track_record.load_rows(record_path)
+    if err:
+        return {"readable": False, "reason": err}
+    win, unreadable = [], 0
+    for r in rows:
+        ts = r.get("closed_at_ts")
+        if ts is None or not since <= float(ts) <= now:
+            continue
+        try:
+            win.append((r, float(r["pnl_pct"]) - ROUND_TRIP_PCT))
+        except (TypeError, ValueError, KeyError):
+            unreadable += 1  # counted, never scored zero
+    groups: Dict[str, List[float]] = {}
+    for r, v in win:
+        groups.setdefault(f"{r.get('setup')} {r.get('direction')}", []).append(v)
+    return {
+        "readable": True, "since": since,
+        "basis": "delivered closed signals in the analyst's window; pnl_pct minus 0.07%",
+        **_arm_summary([v for _, v in win]),
+        "no_pnl": unreadable,
+        "by_day": _by_day([(_day(r.get("closed_at_ts")), v) for r, v in win]),
+        "by_setup_side": sorted(
+            ({"key": k, **_arm_summary(v)} for k, v in groups.items()),
+            key=lambda g: -(g.get("total_net_pct") or 0.0)),
+        "note": ("Recorded, not reconstructed: the signals users actually received. "
+                 "Bucketed by close day; the analyst by submit day."),
+    }
+
+
+def summary(path: Optional[str] = None, now: Optional[float] = None,
+            record_path: Optional[str] = None) -> Dict[str, Any]:
     """What ``read.analyst_outcomes`` returns. Per arm, never pooled."""
     import os
 
@@ -1747,6 +1801,8 @@ def summary(path: Optional[str] = None, now: Optional[float] = None) -> Dict[str
             "s.entry_dist_atr AS s_entry_dist_atr, p.prompt_version AS s_prompt_version "
             "FROM walks w LEFT JOIN setups s ON s.setup_id = w.setup_id "
             "LEFT JOIN plans p ON p.plan_id = s.plan_id")]
+        first = con.execute("SELECT MIN(submitted_at) FROM setups "
+                            "WHERE status='accepted'").fetchone()[0]
     finally:
         con.close()
     by_arm = {arm: _arm_block(arm, [r for r in rows if r["arm"] == arm]) for arm in ARMS}
@@ -1757,6 +1813,7 @@ def summary(path: Optional[str] = None, now: Optional[float] = None) -> Dict[str
             "walk_version": WALK_VERSION,
             "analyst_split": _split(analyst_rows),
             "analyst_whatif": _whatif(analyst_rows),
+            "existing_signals": existing_signals(first, now, record_path),
             "by_setup": _by_setup(rows, _cell("s_archetype", "s_side")),
             "by_bias": _by_setup(rows, _cell("s_bias", "s_side")),
             "by_entry_type": _by_setup(rows, _cell("s_entry_type", "s_side")),
