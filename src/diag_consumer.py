@@ -208,23 +208,53 @@ class DiagConsumer:
             lag_task.cancel()
 
     async def _serve(self) -> None:
-        while True:
-            try:
-                if not self._redis.available:
+        from config import DIAG_CONSUMER_CONCURRENCY
+
+        # Bounded concurrency (2026-12-05). Served one at a time, a slow
+        # offloaded read at the head of the queue timed out every request
+        # behind it. The semaphore is acquired BEFORE popping, so at the bound
+        # requests stay in Redis rather than piling up as tasks here.
+        sem = asyncio.Semaphore(max(1, int(DIAG_CONSUMER_CONCURRENCY)))
+        inflight: set = set()
+        try:
+            while True:
+                await sem.acquire()
+                popped = False
+                try:
+                    if not self._redis.available:
+                        await asyncio.sleep(_ERROR_BACKOFF_S)
+                        continue
+                    item = await self._redis.client.brpop(
+                        _store.KEY_CMD_DIAG, timeout=_BRPOP_TIMEOUT_S)
+                    if item is None:
+                        continue
+                    _key, raw = item
+                    task = asyncio.create_task(self._handle(raw, sem))
+                    popped = True
+                    inflight.add(task)
+                    task.add_done_callback(inflight.discard)
+                except asyncio.CancelledError:
+                    log.info("DiagConsumer stopped")
+                    raise
+                except Exception as exc:  # noqa: BLE001 — the consumer must survive
+                    self.errors += 1
+                    from src import fail_open
+                    fail_open.record("diag_consumer.cycle", exc)
                     await asyncio.sleep(_ERROR_BACKOFF_S)
-                    continue
-                item = await self._redis.client.brpop(
-                    _store.KEY_CMD_DIAG, timeout=_BRPOP_TIMEOUT_S)
-                if item is None:
-                    continue
-                _key, raw = item
-                if await handle_envelope(raw, self._engine, self._redis):
-                    self.served += 1
-            except asyncio.CancelledError:
-                log.info("DiagConsumer stopped")
-                raise
-            except Exception as exc:  # noqa: BLE001 — the consumer must survive
-                self.errors += 1
-                from src import fail_open
-                fail_open.record("diag_consumer.cycle", exc)
-                await asyncio.sleep(_ERROR_BACKOFF_S)
+                finally:
+                    if not popped:
+                        sem.release()
+        finally:
+            for t in inflight:
+                t.cancel()
+
+    async def _handle(self, raw: Any, sem: asyncio.Semaphore) -> None:
+        try:
+            if await handle_envelope(raw, self._engine, self._redis):
+                self.served += 1
+        except Exception as exc:  # noqa: BLE001 — one request must not kill the consumer
+            self.errors += 1
+            from src import fail_open
+            fail_open.record("diag_consumer.request", exc)
+        finally:
+            sem.release()
