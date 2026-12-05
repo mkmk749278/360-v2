@@ -385,3 +385,76 @@ def test_prompt_version_keeps_size_zero_passes_out_of_the_arms(
     assert set(passed_types) == {"level_reclaim|long"}
     assert passed_types["level_reclaim|long"]["n_moves"] == 1
     assert passed_types["level_reclaim|long"]["analyst"]["avg_net_pct"] > 0
+
+
+def _row(sid, arm, net, *, status="resolved", v="v5-test", size=0.0, day=0,
+         arch="breakout_retest", side="short"):
+    return {"setup_id": sid, "arm": arm, "status": status, "net_pct": net,
+            "exit_reason": "target" if net is not None else None, "unfilled": 0,
+            "filled_frac": 1.0, "s_prompt_version": v, "s_size": size,
+            "s_submitted_at": T0 + day * 86400, "s_archetype": arch, "s_side": side,
+            "s_symbol": "X" + sid, "s_entries": "[]"}
+
+
+def test_per_version_arms_are_on_the_same_setups_and_paired():
+    """v5's first day read analyst n=59 against market n=73 on the scouts
+    (2026-12-05): the market arm enters at submit and resolves before a resting
+    limit does, so it held setups the analyst arm did not yet, while every
+    docstring said "on the same setups". A control row whose analyst arm is
+    still open is held back until it resolves, and the paired delta is taken
+    setup by setup."""
+    rows = [
+        _row("a", "analyst", 1.0), _row("a", "market", 0.5), _row("a", "fixed_rule", -1.0),
+        _row("b", "analyst", -1.0, day=1), _row("b", "market", -2.0, day=1),
+        _row("b", "fixed_rule", -1.0, day=1),
+        # The analyst's limit is still resting; the market arm already hit +9%.
+        _row("c", "analyst", None, status="open"), _row("c", "market", 9.0),
+        _row("c", "fixed_rule", 9.0),
+    ]
+    cell = W.by_prompt_version(rows)["v5-test"]["passed"]
+    assert cell["analyst"]["n"] == cell["market"]["n"] == cell["fixed_rule"]["n"] == 2, \
+        "the open setup's controls must not be in the comparison"
+    assert cell["market"]["avg_net_pct"] == -0.75
+    assert cell["analyst_open"] == 1
+    p = cell["paired"]
+    assert p["n"] == 2 and p["n_days"] == 2 and p["vs"] == "market"
+    assert p["delta_avg_pct"] == 0.75 and p["analyst_better_share"] == 1.0
+    assert p["delta_day_clustered"]["reason"].startswith("fewer than")
+    t = cell["by_setup"]["breakout_retest|short"]
+    assert t["paired"]["n"] == 2 and t["market"]["n"] == 2
+    # Reverting same_setups would put c's +9% in the market arm.
+    kept, held = W.same_setups(rows)
+    assert {r["setup_id"] for r in kept} == {"a", "b"} and held == 2
+
+
+def test_by_setup_cells_compare_the_same_setups_too():
+    rows = [_row("a", "analyst", 1.0), _row("a", "market", 0.5),
+            _row("c", "analyst", None, status="open"), _row("c", "market", 9.0)]
+    cell = W._by_setup(rows, W._cell("s_archetype", "s_side"))["breakout_retest|short"]
+    assert cell["analyst"]["n"] == cell["market"]["n"] == 1
+    assert cell["market"]["avg_net_pct"] == 0.5
+
+
+def test_promotion_publishes_each_condition_and_undecided_is_none():
+    """v5 §3A. No interval yet (fewer than 5 days) is None, never False."""
+    rows = []
+    for i in range(22):
+        rows += [_row(f"s{i}", "analyst", 1.0, day=i % 3),
+                 _row(f"s{i}", "market", 0.2, day=i % 3)]
+    t = W.by_prompt_version(rows)["v5-test"]["passed"]["by_setup"]["breakout_retest|short"]
+    pr = t["promotion"]
+    assert pr["conditions"]["moves_at_least_20"] is True
+    assert pr["conditions"]["analyst_above_zero"] is True
+    assert pr["conditions"]["analyst_above_market"] is True
+    assert pr["conditions"]["ci_low_above_zero"] is None
+    assert pr["promoted"] is False
+    rows5 = [dict(r, s_submitted_at=T0 + (int(r["setup_id"][1:]) % 5) * 86400) for r in rows]
+    pr5 = W.by_prompt_version(rows5)["v5-test"]["passed"]["by_setup"][
+        "breakout_retest|short"]["promotion"]
+    assert pr5["conditions"]["ci_low_above_zero"] is True and pr5["promoted"] is True
+
+
+def test_a_version_with_only_open_setups_still_appears():
+    cell = W.by_prompt_version([_row("z", "analyst", None, status="open", v="v6")])["v6"]
+    assert cell["analyst"]["n"] == 0 and cell["passed"]["analyst_open"] == 1
+    assert cell["passed"]["paired"] == {"n": 0, "vs": "market"}
