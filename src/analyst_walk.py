@@ -1458,6 +1458,62 @@ SPLIT_ARMS = ("analyst", "market", "fixed_rule")
 SPLIT_MIN_N = 20
 
 
+def _scorable(r: Dict[str, Any]) -> bool:
+    return (r["arm"] in SPLIT_ARMS and r["status"] == "resolved"
+            and r.get("net_pct") is not None and not blend_defect(r))
+
+
+def same_setups(rows: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], int]:
+    """The split arms restricted to setups whose ANALYST arm has resolved.
+
+    The market arm enters at submit and resolves hours before a resting limit
+    does, so over all resolved rows the market arm held setups the analyst arm
+    did not yet: v5's first day read analyst n=59 against market n=73 on the
+    scouts (2026-12-05), and "analyst vs market" compared two populations
+    while every docstring here said "on the same setups". Returns the kept
+    rows and how many control rows were held back because their setup's
+    analyst arm is still open; those come back as it resolves.
+    """
+    done = {r.get("setup_id") for r in rows
+            if r["arm"] == "analyst" and _scorable(r) and realized_pct(r) is not None}
+    kept, held = [], 0
+    for r in rows:
+        if not _scorable(r):
+            continue
+        if r.get("setup_id") in done:
+            kept.append(r)
+        elif r["arm"] != "analyst":
+            held += 1
+    return kept, held
+
+
+def _paired(rows_by_arm: Dict[str, List[Dict[str, Any]]], vs: str = "market") -> Dict[str, Any]:
+    """Analyst minus ``vs``, setup by setup, with a day-clustered interval.
+
+    The difference is taken per setup before averaging, so the market a
+    version happened to meet cancels out of it: this is the figure to compare
+    ACROSS prompt versions, which ran on different days. The per-arm means
+    above it are not.
+    """
+    other = {r.get("setup_id"): r for r in rows_by_arm.get(vs) or []}
+    trip = []
+    for r in rows_by_arm.get("analyst") or []:
+        o = other.get(r.get("setup_id"))
+        a, b = realized_pct(r), (realized_pct(o) if o is not None else None)
+        if a is not None and b is not None:
+            trip.append((_day(r.get("s_submitted_at")), a, b))
+    if not trip:
+        return {"n": 0, "vs": vs}
+    n = len(trip)
+    return {"vs": vs, "n": n,
+            "n_days": len({d for d, _, _ in trip if d is not None}),
+            "analyst_avg_pct": round(sum(a for _, a, _ in trip) / n, 4),
+            "other_avg_pct": round(sum(b for _, _, b in trip) / n, 4),
+            "delta_avg_pct": round(sum(a - b for _, a, b in trip) / n, 4),
+            "analyst_better_share": round(sum(a > b for _, a, b in trip) / n, 4),
+            "delta_day_clustered": _day_ci([(d, a - b) for d, a, b in trip])}
+
+
 def _by_setup(rows: List[Dict[str, Any]], key: Callable[[Dict[str, Any]], Optional[str]]
               ) -> Dict[str, Any]:
     """Realized per setup posted, per cell, with the controls on the same setups.
@@ -1470,11 +1526,7 @@ def _by_setup(rows: List[Dict[str, Any]], key: Callable[[Dict[str, Any]], Option
     ``SPLIT_MIN_N`` posted setups: read n before the average.
     """
     cells: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
-    for r in rows:
-        if r["arm"] not in SPLIT_ARMS:
-            continue
-        if r["status"] != "resolved" or r.get("net_pct") is None or blend_defect(r):
-            continue
+    for r in same_setups(rows)[0]:
         k = key(r)
         if k is None:
             continue
@@ -1567,8 +1619,35 @@ def _type_scorecard(rows_by_arm: Dict[str, List[Dict[str, Any]]]) -> Dict[str, A
         arms["n_moves"] = len({(r.get("s_symbol"), r.get("s_side"),
                                 _day(r.get("s_submitted_at"))) for r in a})
         arms["thin"] = len(a) < SPLIT_MIN_N
+        arms["paired"] = _paired(cells[k])
+        arms["promotion"] = promotion(arms)
         out[k] = arms
     return out
+
+
+#: v5 §3A, the rule the analyst reads to promote a scouted type to trades.
+PROMOTE_MIN_MOVES = 20
+
+
+def promotion(cell: Dict[str, Any]) -> Dict[str, Any]:
+    """Each condition of v5's promotion rule, evaluated where the analyst reads it.
+
+    Published per condition rather than as one boolean, so a type can say
+    which half it is missing. ``ci_low_above_zero`` is None (not False) while
+    there are fewer than 5 days: no interval yet is "not decided", and the
+    prompt treats it as not promoted.
+    """
+    an = cell.get("analyst") or {}
+    mk = cell.get("market") or {}
+    ci = (an.get("day_clustered") or {}).get("ci95_pct")
+    a, m = an.get("avg_net_pct"), mk.get("avg_net_pct")
+    conds = {
+        "moves_at_least_20": int(cell.get("n_moves") or 0) >= PROMOTE_MIN_MOVES,
+        "analyst_above_zero": None if a is None else a > 0,
+        "analyst_above_market": None if a is None or m is None else a > m,
+        "ci_low_above_zero": None if not ci else ci[0] > 0,
+    }
+    return {"promoted": all(v is True for v in conds.values()), "conditions": conds}
 
 
 def by_prompt_version(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -1592,24 +1671,34 @@ def by_prompt_version(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
     the same days), never a trade.
     """
     groups: Dict[str, Dict[str, Dict[str, List[Dict[str, Any]]]]] = {}
+    open_: Dict[str, Dict[str, int]] = {}
     for r in rows:
-        if r["arm"] not in SPLIT_ARMS:
-            continue
-        if r["status"] != "resolved" or r.get("net_pct") is None or blend_defect(r):
-            continue
+        if r["arm"] == "analyst" and r["status"] == "open":
+            v = str(r.get("s_prompt_version") or UNSTAMPED_VERSION)
+            b = "passed" if _is_pass(r) else "taken"
+            open_.setdefault(v, {}).setdefault(b, 0)
+            open_[v][b] += 1
+    kept, _ = same_setups(rows)
+    for r in kept:
         v = r.get("s_prompt_version") or UNSTAMPED_VERSION
         bucket = "passed" if _is_pass(r) else "taken"
         groups.setdefault(str(v), {}).setdefault(bucket, {}) \
             .setdefault(r["arm"], []).append(r)
     out: Dict[str, Any] = {}
-    for v in sorted(groups):
+    for v in sorted(set(groups) | set(open_)):
+        groups.setdefault(v, {})
         cell, days = _version_arms(groups[v].get("taken") or {})
         passed, pdays = _version_arms(groups[v].get("passed") or {})
         a = (groups[v].get("taken") or {}).get("analyst") or []
         n_pass = len((groups[v].get("passed") or {}).get("analyst") or [])
-        cell["population"] = "taken: size > 0, or no size stated (before v3.2)"
+        cell["population"] = ("taken: size > 0, or no size stated (before v3.2); "
+                              "every arm on setups whose analyst arm has resolved")
+        cell["paired"] = _paired(groups[v].get("taken") or {})
+        cell["analyst_open"] = (open_.get(str(v)) or {}).get("taken", 0)
         cell["by_setup"] = _type_scorecard(groups[v].get("taken") or {})
         cell["passed"] = {**passed, "n": n_pass,
+                          "paired": _paired(groups[v].get("passed") or {}),
+                          "analyst_open": (open_.get(str(v)) or {}).get("passed", 0),
                           "by_setup": _type_scorecard(groups[v].get("passed") or {}),
                           "note": "size 0: logged, not taken, walked anyway (a rejected "
                                   "setup under v3.2/v4, a scouted move under v5); "
