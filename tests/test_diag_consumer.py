@@ -116,16 +116,20 @@ def test_an_envelope_with_no_queue_time_is_unknown_not_fast(clean_timing):
     assert snap["slow"][0]["wait_s"] is None and snap["by_key"]["read.x"]["late"] == 0
 
 
-async def test_the_lag_sampler_sees_a_blocked_loop(clean_timing):
+async def test_the_lag_sampler_sees_a_blocked_loop(clean_timing, monkeypatch):
+    # Scaled down so the suite stays fast: 20ms ticks, 100ms counts as a stall.
+    monkeypatch.setattr(diag_consumer, "_LAG_TICK_S", 0.02)
+    monkeypatch.setattr(diag_consumer, "LAG_RECORD_S", 0.1)
     task = asyncio.create_task(diag_consumer.loop_lag_sampler())
-    await asyncio.sleep(0.6)
-    time.sleep(2.0)                   # hold the loop, as a sync SQLite wait would
-    await asyncio.sleep(0.6)
+    await asyncio.sleep(0.05)
+    time.sleep(0.3)                   # hold the loop, as a sync SQLite wait would
+    await asyncio.sleep(0.05)
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
     lag = diag_consumer.timing_snapshot()["loop_lag"]
-    assert lag["running"] and lag["stalls"] >= 1 and lag["max_s"] >= 1.0
+    assert lag["running"] and lag["stalls"] >= 1 and lag["max_s"] >= 0.2
+    assert lag["recent_stalls"][0]["lag_s"] >= 0.2
 
 
 async def test_the_sampler_stops_with_the_consumer(clean_timing):
