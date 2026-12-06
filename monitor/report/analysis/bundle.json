@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-05T08:20:08.087230+00:00",
-  "generated_at_ts": 1796458808.08723,
+  "generated_at": "2026-12-06T08:04:02.617981+00:00",
+  "generated_at_ts": 1796544242.6179814,
   "lookback_hours": 24,
   "channel": "360_SCALP",
   "git_sha": "67bd025ec2bc2157c15c842f01f65ee6ef6d9730",
@@ -15,86 +15,14 @@
     "analysis/emission_controller.json"
   ],
   "counts": {
-    "strategy_matrix_cells": 17361,
-    "strategy_matrix_scored_cells": 7103,
+    "strategy_matrix_cells": 0,
+    "strategy_matrix_scored_cells": 0,
     "performance_setups": 16,
     "suppression_gates": 0
   },
   "headlines": {
-    "strongest_cells": [
-      {
-        "strategy": "MOVER_AVWAP_SCALP@SAREXIT",
-        "context_key": "OFF_HOURS/VOLATILE_EXPANSION/CASCADE/BTC_NEUTRAL",
-        "edge_r": 3.657590126449452,
-        "n": 25,
-        "verdict": "STRONG"
-      },
-      {
-        "strategy": "RANGE_FADE",
-        "context_key": "OFF_HOURS/QUIET/NORMAL/BTC_FALLING",
-        "edge_r": 3.076246482455153,
-        "n": 37,
-        "verdict": "STRONG"
-      },
-      {
-        "strategy": "RANGE_FADE",
-        "context_key": "OFF_HOURS/QUIET/NORMAL/BTC_FALLING/ALTCOIN",
-        "edge_r": 3.076246482455153,
-        "n": 37,
-        "verdict": "STRONG"
-      },
-      {
-        "strategy": "RANGE_FADE",
-        "context_key": "ASIA/QUIET/NORMAL/BTC_FALLING/ALTCOIN",
-        "edge_r": 3.0012610351896787,
-        "n": 32,
-        "verdict": "STRONG"
-      },
-      {
-        "strategy": "RANGE_FADE",
-        "context_key": "ASIA/MARKUP/COMPRESSED/BTC_NEUTRAL",
-        "edge_r": 2.9798369565721723,
-        "n": 50,
-        "verdict": "STRONG"
-      }
-    ],
-    "weakest_cells": [
-      {
-        "strategy": "MOVER_TREND_PULLBACK@TUNED",
-        "context_key": "ASIA/VOLATILE_EXPANSION/NORMAL/BTC_RISING",
-        "edge_r": -10.397202639755106,
-        "n": 50,
-        "verdict": "NEGATIVE"
-      },
-      {
-        "strategy": "MOVER_TREND_PULLBACK@TUNED",
-        "context_key": "ASIA/MARKDOWN/COMPRESSED/BTC_FALLING",
-        "edge_r": -7.821110010933981,
-        "n": 50,
-        "verdict": "NEGATIVE"
-      },
-      {
-        "strategy": "MOVER_TREND_PULLBACK@TUNED",
-        "context_key": "NY/VOLATILE_EXPANSION/CASCADE/BTC_NEUTRAL",
-        "edge_r": -3.2048761314571497,
-        "n": 50,
-        "verdict": "NEGATIVE"
-      },
-      {
-        "strategy": "MOVER_TREND_PULLBACK@TUNED",
-        "context_key": "NY/MARKDOWN/COMPRESSED/BTC_NEUTRAL",
-        "edge_r": -3.126407958429082,
-        "n": 50,
-        "verdict": "NEGATIVE"
-      },
-      {
-        "strategy": "MOVER_TREND_PULLBACK@TUNED",
-        "context_key": "LONDON/VOLATILE_EXPANSION/CASCADE/BTC_FALLING",
-        "edge_r": -1.9051186268912794,
-        "n": 50,
-        "verdict": "NEGATIVE"
-      }
-    ],
+    "strongest_cells": [],
+    "weakest_cells": [],
     "gate_verdict_counts": {},
     "drop_gates": []
   }
