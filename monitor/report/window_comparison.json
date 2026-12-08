@@ -1,14 +1,14 @@
 {
-  "emissions_delta": -436,
+  "emissions_delta": -116,
   "enabled": true,
-  "fast_failures_delta": 1,
-  "gating_delta": -6390,
-  "no_generation_delta": -266064,
+  "fast_failures_delta": 0,
+  "gating_delta": -4371,
+  "no_generation_delta": 118437,
   "post_correction_window_delta": {
     "SR_FLIP_RETEST": {
-      "emitted_delta": -2,
+      "emitted_delta": 3,
       "geometry_changed_delta": 0,
-      "geometry_preserved_delta": 17,
+      "geometry_preserved_delta": -15,
       "geometry_rejected_delta": 0,
       "median_first_breach_delta_sec": 0.0,
       "median_terminal_delta_sec": 0.0,
@@ -16,80 +16,56 @@
       "win_rate_delta": 0.0
     },
     "TREND_PULLBACK_EMA": {
-      "emitted_delta": 4,
+      "emitted_delta": 0,
       "geometry_changed_delta": 0,
-      "geometry_preserved_delta": -98,
+      "geometry_preserved_delta": 134,
       "geometry_rejected_delta": 0,
-      "median_first_breach_delta_sec": -1935.72,
-      "median_terminal_delta_sec": -1938.17,
-      "sl_rate_delta": 100.0,
-      "win_rate_delta": -100.0
+      "median_first_breach_delta_sec": -2700.15,
+      "median_terminal_delta_sec": -2700.15,
+      "sl_rate_delta": -100.0,
+      "win_rate_delta": 0.0
     }
   },
   "quality_changes": {
-    "BREAKDOWN_SHORT": {
-      "avg_pnl_delta": -2.6856,
-      "current_avg_pnl": 0.0,
-      "current_win_rate": 0.0,
-      "previous_avg_pnl": 2.6856,
-      "previous_win_rate": 66.7,
-      "win_rate_delta": -66.7
-    },
-    "DIVERGENCE_CONTINUATION": {
-      "avg_pnl_delta": -3.7537,
-      "current_avg_pnl": -2.0089,
-      "current_win_rate": 0.0,
-      "previous_avg_pnl": 1.7448,
-      "previous_win_rate": 66.7,
-      "win_rate_delta": -66.7
-    },
     "FAILED_AUCTION_RECLAIM": {
-      "avg_pnl_delta": 1.0746,
-      "current_avg_pnl": -1.0421,
-      "current_win_rate": 0.0,
-      "previous_avg_pnl": -2.1167,
+      "avg_pnl_delta": 0.2445,
+      "current_avg_pnl": -0.3574,
+      "current_win_rate": 30.0,
+      "previous_avg_pnl": -0.6019,
       "previous_win_rate": 0.0,
-      "win_rate_delta": 0.0
+      "win_rate_delta": 30.0
     },
     "LIQUIDITY_SWEEP_REVERSAL": {
-      "avg_pnl_delta": 0.2465,
-      "current_avg_pnl": 0.2465,
-      "current_win_rate": 50.0,
-      "previous_avg_pnl": 0.0,
-      "previous_win_rate": 0.0,
-      "win_rate_delta": 50.0
-    },
-    "MEAN_REVERT": {
-      "avg_pnl_delta": -3.8227,
-      "current_avg_pnl": null,
-      "current_win_rate": null,
-      "previous_avg_pnl": 3.8227,
-      "previous_win_rate": 100.0,
-      "win_rate_delta": -100.0
+      "avg_pnl_delta": -0.2554,
+      "current_avg_pnl": -0.0089,
+      "current_win_rate": 33.3,
+      "previous_avg_pnl": 0.2465,
+      "previous_win_rate": 50.0,
+      "win_rate_delta": -16.7
     },
     "MOVER_AVWAP_SCALP": {
-      "avg_pnl_delta": 2.6706,
-      "current_avg_pnl": 2.6706,
-      "current_win_rate": 100.0,
-      "previous_avg_pnl": null,
-      "previous_win_rate": null,
-      "win_rate_delta": 100.0
+      "avg_pnl_delta": -1.5937,
+      "current_avg_pnl": 0.421,
+      "current_win_rate": 20.0,
+      "previous_avg_pnl": 2.0147,
+      "previous_win_rate": 80.0,
+      "win_rate_delta": -60.0
     },
     "MOVER_TREND_PULLBACK": {
-      "avg_pnl_delta": 0.9407,
-      "current_avg_pnl": 0.7989,
-      "current_win_rate": 44.4,
-      "previous_avg_pnl": -0.1418,
-      "previous_win_rate": 34.2,
-      "win_rate_delta": 10.2
+      "avg_pnl_delta": 0.3637,
+      "current_avg_pnl": 1.0915,
+      "current_win_rate": 45.0,
+      "previous_avg_pnl": 0.7278,
+      "previous_win_rate": 43.3,
+      "win_rate_delta": 1.7
     },
     "QUIET_COMPRESSION_BREAK": {
-      "avg_pnl_delta": -2.4605,
-      "current_avg_pnl": -0.8393,
-      "current_win_rate": 0.0,
-      "previous_avg_pnl": 1.6212,
-      "previous_win_rate": 50.0,
-      "win_rate_delta": -50.0
+      "avg_pnl_delta": 0.646,
+      "current_avg_pnl": -0.2838,
+      "current_win_rate": 9.1,
+      "previous_avg_pnl": -0.9298,
+      "previous_win_rate": 0.0,
+      "win_rate_delta": 9.1
     }
   }
 }
