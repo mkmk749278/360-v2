@@ -1,57 +1,57 @@
 [
   {
     "setup": "MOVER_TREND_PULLBACK",
-    "n": 3338,
-    "wins": 1115,
-    "losses": 1351,
-    "neutral": 872,
+    "n": 3380,
+    "wins": 1130,
+    "losses": 1370,
+    "neutral": 880,
     "win_rate_pct": 33.4,
-    "avg_pnl_pct": 0.2482
+    "avg_pnl_pct": 0.2487
   },
   {
     "setup": "QUIET_COMPRESSION_BREAK",
-    "n": 717,
-    "wins": 211,
-    "losses": 327,
-    "neutral": 179,
+    "n": 727,
+    "wins": 214,
+    "losses": 332,
+    "neutral": 181,
     "win_rate_pct": 29.4,
-    "avg_pnl_pct": 0.1666
+    "avg_pnl_pct": 0.1673
   },
   {
     "setup": "FAILED_AUCTION_RECLAIM",
-    "n": 476,
-    "wins": 111,
-    "losses": 196,
+    "n": 485,
+    "wins": 113,
+    "losses": 203,
     "neutral": 169,
     "win_rate_pct": 23.3,
-    "avg_pnl_pct": 0.0592
+    "avg_pnl_pct": 0.0455
   },
   {
     "setup": "MOVER_AVWAP_SCALP",
-    "n": 397,
+    "n": 403,
     "wins": 102,
-    "losses": 171,
-    "neutral": 124,
-    "win_rate_pct": 25.7,
-    "avg_pnl_pct": -0.0808
+    "losses": 174,
+    "neutral": 127,
+    "win_rate_pct": 25.3,
+    "avg_pnl_pct": -0.1014
   },
   {
     "setup": "DIVERGENCE_CONTINUATION",
-    "n": 319,
+    "n": 322,
     "wins": 127,
-    "losses": 135,
+    "losses": 138,
     "neutral": 57,
-    "win_rate_pct": 39.8,
-    "avg_pnl_pct": 0.0799
+    "win_rate_pct": 39.4,
+    "avg_pnl_pct": 0.0653
   },
   {
     "setup": "LIQUIDITY_SWEEP_REVERSAL",
-    "n": 255,
-    "wins": 75,
-    "losses": 122,
-    "neutral": 58,
-    "win_rate_pct": 29.4,
-    "avg_pnl_pct": -0.04
+    "n": 261,
+    "wins": 78,
+    "losses": 124,
+    "neutral": 59,
+    "win_rate_pct": 29.9,
+    "avg_pnl_pct": -0.038
   },
   {
     "setup": "SR_FLIP_RETEST",
@@ -64,12 +64,12 @@
   },
   {
     "setup": "BREAKDOWN_SHORT",
-    "n": 92,
-    "wins": 29,
+    "n": 93,
+    "wins": 30,
     "losses": 35,
     "neutral": 28,
-    "win_rate_pct": 31.5,
-    "avg_pnl_pct": 0.6936
+    "win_rate_pct": 32.3,
+    "avg_pnl_pct": 0.7439
   },
   {
     "setup": "TREND_PULLBACK_EMA",
@@ -82,12 +82,12 @@
   },
   {
     "setup": "MEAN_REVERT",
-    "n": 56,
+    "n": 57,
     "wins": 21,
-    "losses": 19,
+    "losses": 20,
     "neutral": 16,
-    "win_rate_pct": 37.5,
-    "avg_pnl_pct": 0.4658
+    "win_rate_pct": 36.8,
+    "avg_pnl_pct": 0.4429
   },
   {
     "setup": "VOLUME_SURGE_BREAKOUT",
