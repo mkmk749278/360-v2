@@ -416,6 +416,12 @@ class Signal:
     # time, and the promotion has evicted itself long before the signal
     # closes; there is no honest backfill, so pre-fix records stay "".
     pair_admission: str = ""
+    # Shadow would-rejects from ``dispatch_refinement`` (comma-separated rule
+    # keys), stamped at the enqueue choke point. ``None`` = never evaluated
+    # (a signal built before the stamp shipped); ``""`` = evaluated, nothing
+    # flagged. The two must not share a value, or "never asked" reads as a
+    # clean pass in the rule's outcome table.
+    refine_flags: Optional[str] = None
     # Seconds between the pair's promotion and this signal — where in the hold
     # we entered.  ``-1.0`` means the pair was not a held mover (a core pair,
     # or a record written before this field existed); ``0.0`` is a real value

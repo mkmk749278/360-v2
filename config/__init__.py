@@ -1543,11 +1543,24 @@ DISPATCH_STALENESS_V2_TOWARD_SL_MAX_FRAC: float = _safe_float(
     "DISPATCH_STALENESS_V2_TOWARD_SL_MAX_FRAC", "0.40"
 )
 #: Max favourable drift toward TP1, as a fraction of the entry→TP1 distance.
-#: 0.35 = dispatching after price already travelled a third of the way to
-#: target is a chase — the remaining reward no longer pays for the full risk.
+#: Was 0.35 until 2026-12-10. Re-scored at the user's FILL (entry_fidelity,
+#: break-even at the fill), 2026-09 → 12-09, the closed book split cleanly on
+#: this quantity: drift under 0.10 of TP1 +0.15%/trade (n 2,350, day CI
+#: +0.03..+0.28), 0.10 or more −0.49% (n 1,075, CI −0.71..−0.28); the same
+#: split in absolute terms (0.15%) held in every month Sep–Dec and in both
+#: halves. Owner signed off live, 2026-12-10. The 2026-09-07 tape study found
+#: the opposite on Aug 7–Sep 6 (~600 rows) — see ACTIVE_CONTEXT 2026-12-10;
+#: chase rejections are stamped in the suppression audit as `dispatch_chase`,
+#: anchored at the price a user could have filled, so the gate keeps earning
+#: its place on forward data.
 DISPATCH_STALENESS_V2_TOWARD_TP_MAX_FRAC: float = _safe_float(
-    "DISPATCH_STALENESS_V2_TOWARD_TP_MAX_FRAC", "0.35"
+    "DISPATCH_STALENESS_V2_TOWARD_TP_MAX_FRAC", "0.10"
 )
+
+# ── Dispatch refinement — per-path rules at the enqueue choke point (2026-12-10)
+#: TP1 must be at least this multiple of the designed stop distance on the
+#: paths `dispatch_refinement.tp_room` covers. See that module for evidence.
+REFINE_TP_ROOM_MIN_RATIO: float = _safe_float("REFINE_TP_ROOM_MIN_RATIO", "1.6")
 
 # ── Entry quality — the consuming half of the entry-feature lane (2026-08-02) ─
 # #849 and #851 stamped what every path could have looked at and applied none of

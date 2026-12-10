@@ -6344,7 +6344,9 @@ class Scanner:
         except Exception as exc:
             fail_open.record("scanner.stamp_geometry_ab", exc)
 
-    def _stamp_suppressed(self, sig: Any, gate_name: str) -> None:
+    def _stamp_suppressed(
+        self, sig: Any, gate_name: str, entry_override: Optional[float] = None
+    ) -> None:
         """Shadow-ledger stamp for a post-scoring suppressed candidate.
 
         Observe-only + fail-open (Layer C): records the candidate's tradeable
@@ -6377,7 +6379,13 @@ class Scanner:
                 channel=str(getattr(sig, "channel", "") or ""),
                 setup_class=str(getattr(sig, "setup_class", "") or ""),
                 side=_side,
-                entry=float(getattr(sig, "entry", 0.0) or 0.0),
+                # ``entry_override``: the price a user could actually have
+                # filled at, for a gate whose reason IS that price having moved
+                # (``dispatch_chase``). Everything else anchors at the stamp.
+                entry=float(
+                    entry_override if entry_override and entry_override > 0
+                    else (getattr(sig, "entry", 0.0) or 0.0)
+                ),
                 stop_loss=float(getattr(sig, "stop_loss", 0.0) or 0.0),
                 tp1=float(getattr(sig, "tp1", 0.0) or 0.0),
                 confidence=float(getattr(sig, "confidence", 0.0) or 0.0),
@@ -6832,6 +6840,20 @@ class Scanner:
 
             _stale_gate = "dispatch_staleness_v2" if (_v2_live and _v2_dec is not None) else "dispatch_staleness"
             _blocked = (not _v2_dec.fresh) if (_v2_live and _v2_dec is not None) else (not _v1_fresh)
+            # A V2 block on the FAVOURABLE side is a chase, and it is named apart
+            # (2026-12-10): its budget fell 0.35 → 0.10 of TP1 on fill-priced
+            # evidence, and its forward measurement must be anchored where a
+            # user could actually have filled — at the dispatch-time price, not
+            # at ``sig.entry``. Scoring a refused chase from the stamped entry
+            # credits it with exactly the drift it was refused for, so the
+            # audit would call the gate costly by construction (the anchor
+            # defect CLAUDE.md records for ``dispatch_staleness_v2``).
+            _chase = bool(
+                _blocked and _v2_live and _v2_dec is not None
+                and _v2_dec.drift_direction == _sv2.DRIFT_TOWARD_TP
+            )
+            if _chase:
+                _stale_gate = "dispatch_chase"
             if _blocked and not self._gate_override_allows(sig, "dispatch_staleness", _cur_px):
                 _sc = getattr(sig, "setup_class", "UNKNOWN")
                 self._suppression_counters[f"{_stale_gate}:{_sc}"] += 1
@@ -6843,7 +6865,10 @@ class Scanner:
                     _sc,
                     float(getattr(sig, "entry", 0.0) or 0.0),
                 )
-                self._stamp_suppressed(sig, _stale_gate)
+                self._stamp_suppressed(
+                    sig, _stale_gate,
+                    entry_override=(_cur_px if _chase else None),
+                )
                 # Shadow disagreement arm: V1 killed it, V2 would have let it
                 # through — measure what that emission was worth.
                 if _v2_dec is not None and _v2_dec.fresh and not _v2_live:
@@ -6852,6 +6877,37 @@ class Scanner:
                 return False
         except Exception as exc:
             log.debug("staleness check error (fail-open): {}", exc)
+
+        # ── Dispatch refinement (2026-12-10) ─────────────────────────────
+        # Per-path rules on the FINAL geometry and context — here, after the
+        # min-distance clamp and the staleness gate, because this is where the
+        # TP1/stop the user receives becomes true. Enforcing rules suppress
+        # (stamped in the suppression audit as ``refine_<rule>``); shadow rules
+        # stamp ``sig.refine_flags`` so their outcome joins from the closed
+        # record. ``""`` = asked, nothing flagged; it is assigned only after
+        # ``evaluate`` returns, so a fault leaves ``None`` ("never asked").
+        # Fail-open: a refinement fault must never be why a signal is lost.
+        try:
+            from src import dispatch_refinement as _dr
+            _rv = _dr.evaluate(sig)
+            sig.refine_flags = ",".join(_rv.flags)
+            if _rv.reject is not None:
+                _sc = getattr(sig, "setup_class", "UNKNOWN")
+                _gate = _rv.reject.gate_name
+                self._suppression_counters[f"{_gate}:{_sc}"] += 1
+                self._suppression_counters[f"enqueue_stage:{_gate}:{_sc}"] += 1
+                log.info(
+                    "{} skip {} {} {} entry={:.6f}",
+                    _gate,
+                    getattr(sig, "symbol", "?"),
+                    _sc,
+                    getattr(getattr(sig, "direction", None), "value", ""),
+                    float(getattr(sig, "entry", 0.0) or 0.0),
+                )
+                self._stamp_suppressed(sig, _gate)
+                return False
+        except Exception as exc:
+            fail_open.record("scanner.dispatch_refinement", exc)
 
         # ── Level-rearm gate ─────────────────────────────────────────────
         # Block stuck-level repeat-fires from level-anchored evaluators

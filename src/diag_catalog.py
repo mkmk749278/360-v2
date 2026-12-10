@@ -445,6 +445,56 @@ def _entry_fidelity(ctx: Ctx) -> Dict[str, Any]:
     }
 
 
+def _dispatch_refinement(ctx: Ctx) -> Dict[str, Any]:
+    """Refinement rules, their live modes and counters; rows copied for the join.
+
+    The join (``offload``) reads the closed-signal record and scores each rule's
+    flagged rows against the rows on its paths it kept — at the record and at
+    the user's fill. ``fn`` only copies, so the loop never pays for the join.
+    Also carries the chase gate's counters from the scanner, because the two
+    halves of the 2026-12-10 change are read together.
+    """
+    from dataclasses import asdict
+
+    from src import dispatch_refinement
+
+    out: Dict[str, Any] = dispatch_refinement.snapshot()
+    scanner = getattr(ctx.engine, "_scanner", None)
+    counters = dict(getattr(scanner, "_suppression_counters", {}) or {}) if scanner else {}
+    out["chase_gate"] = {
+        "reported": scanner is not None,
+        "rejected_by_setup": {
+            k.split(":", 1)[1]: v for k, v in counters.items()
+            if k.startswith("dispatch_chase:")
+        },
+        "adverse_drift_rejected_by_setup": {
+            k.split(":", 1)[1]: v for k, v in counters.items()
+            if k.startswith("dispatch_staleness_v2:")
+        },
+        "evaluated": counters.get("dsv2:evaluated", 0),
+        "note": ("Per boot. Forward outcomes of refused chases: the suppression "
+                 "audit, gate 'dispatch_chase', anchored at the dispatch-time "
+                 "price."),
+    }
+    for r in out["rules"]:
+        r["enqueue_rejected_by_setup"] = {
+            k.split(":", 1)[1]: v for k, v in counters.items()
+            if k.startswith(f"{r['gate']}:")
+        }
+    tracker = getattr(ctx.engine, "_performance_tracker", None)
+    out["_rows"] = [asdict(r) for r in list(getattr(tracker, "_records", []) or [])]
+    out["record_reported"] = tracker is not None
+    return out
+
+
+def _dispatch_refinement_join(payload: Dict[str, Any]) -> Dict[str, Any]:
+    from src import dispatch_refinement
+
+    rows = payload.pop("_rows", [])
+    payload["outcomes"] = dispatch_refinement.outcomes(rows)
+    return payload
+
+
 def _candle_census(ctx: Ctx) -> Dict[str, Any]:
     """Per-timeframe bucket census, and how many sit at the 1,000-bar cap.
 
@@ -1041,6 +1091,14 @@ for _e in (
           "The stamped entry against the price that actually existed at "
           "dispatch, the drift that gap books as profit, and the same book "
           "rebased beside it. Coverage first.", _entry_fidelity),
+    Entry("read.dispatch_refinement", "Dispatch refinement — chase gate + per-path rules", "read",
+          "Each refinement rule (2026-12-10): mode (enforce/shadow/off), "
+          "evaluated / passed / would-reject / enforced / unknown / capped "
+          "counts, and the outcome of the rows it flagged against the rows it "
+          "kept, at the record and at the user's fill. Plus the chase gate's "
+          "rejections by setup. Rows closed before the stamp are 'unstamped', "
+          "never 'kept'.",
+          _dispatch_refinement, offload=_dispatch_refinement_join),
     Entry("read.candle_census", "Candle bucket census", "read",
           "Per timeframe, over the scanned universe: buckets, how many sit at "
           "the 1,000-bar cap, stale/undated, the stalest symbols, and the 1d/1w "

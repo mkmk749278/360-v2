@@ -579,6 +579,7 @@ class TradeMonitor:
                 pair_admission=str(getattr(sig, "pair_admission", "") or ""),
                 promotion_age_sec=float(getattr(sig, "promotion_age_sec", -1.0) or -1.0),
                 promotion_change_pct=getattr(sig, "promotion_change_pct", None),
+                refine_flags=getattr(sig, "refine_flags", None),
             )
             # Stamped here, immediately after the append, because this is the
             # line at which "this signal has a closed-signal record" becomes
