@@ -194,8 +194,16 @@ def test_the_diag_entry_runs_against_a_real_tracker(tmp_path):
                      entry=100.0, hit_tp=1, hit_sl=False, pnl_pct=1.0,
                      setup_class="QUIET_COMPRESSION_BREAK", refine_flags="")
 
+    # Written through the same function the scanner's reject sites call. The
+    # first cut faked the scanner's ``_suppression_counters`` here, a dict the
+    # scanner clears every cycle, so this test passed while production read 0.
+    dr.note_gate("dispatch_chase", "MEAN_REVERT")
+    dr.note_gate("dispatch_chase", "MEAN_REVERT")
+    dr.note_gate("refine_tp_room", "QUIET_COMPRESSION_BREAK")
+    dr.note_gate("staleness_v2_evaluated")
+
     class _Scanner:
-        _suppression_counters = {"dispatch_chase:MEAN_REVERT": 2, "refine_tp_room:QUIET_COMPRESSION_BREAK": 1}
+        _suppression_counters: dict = {}  # cleared every cycle in production
 
     class _Engine:
         _performance_tracker = t
@@ -205,6 +213,7 @@ def test_the_diag_entry_runs_against_a_real_tracker(tmp_path):
     assert out["ok"], out
     res = out["result"]
     assert res["chase_gate"]["rejected_by_setup"] == {"MEAN_REVERT": 2}
+    assert res["chase_gate"]["evaluated"] == 1
     rules = {r["key"]: r for r in res["rules"]}
     assert rules["tp_room"]["enqueue_rejected_by_setup"] == {"QUIET_COMPRESSION_BREAK": 1}
     assert res["outcomes"]["tp_room"]["kept"]["n"] == 1

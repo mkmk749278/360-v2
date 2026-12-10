@@ -303,6 +303,25 @@ class TestChaseGate:
         assert rows[0]["entry"] == pytest.approx(100.6)  # not the stamped 100.0
 
     @pytest.mark.asyncio
+    async def test_the_counts_outlive_the_scan_cycle_clear(self, monkeypatch, gate_env):
+        # The scanner clears ``_suppression_counters`` at the end of every scan
+        # cycle; the diag reads per-boot counts from dispatch_refinement, which
+        # the same reject site writes. Production read 0 before this.
+        from src import dispatch_refinement as dr
+
+        dr.reset_for_tests()
+        _block_gate_override(monkeypatch)
+        self._live(monkeypatch)
+        scanner = _make_scanner()
+        _seed_price(scanner, 100.6)
+        assert await scanner._enqueue_signal(_make_signal()) is False
+        scanner._suppression_counters.clear()  # what every scan cycle does
+        counts = dr.gate_counts()
+        assert counts["dispatch_chase:MEAN_REVERT"] == 1
+        assert counts["staleness_v2_evaluated"] == 1
+        dr.reset_for_tests()
+
+    @pytest.mark.asyncio
     async def test_the_old_budget_would_have_let_the_same_chase_through(
         self, monkeypatch, gate_env
     ):

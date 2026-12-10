@@ -459,10 +459,13 @@ def _dispatch_refinement(ctx: Ctx) -> Dict[str, Any]:
     from src import dispatch_refinement
 
     out: Dict[str, Any] = dispatch_refinement.snapshot()
-    scanner = getattr(ctx.engine, "_scanner", None)
-    counters = dict(getattr(scanner, "_suppression_counters", {}) or {}) if scanner else {}
+    # The scanner's ``_suppression_counters`` is cleared every scan cycle, so
+    # these come from ``dispatch_refinement.gate_counts`` — per boot, written
+    # at the same reject sites. The first cut read the scanner's dict and
+    # showed 0 in production (2026-12-10).
+    counters = dispatch_refinement.gate_counts()
     out["chase_gate"] = {
-        "reported": scanner is not None,
+        "reported": True,
         "rejected_by_setup": {
             k.split(":", 1)[1]: v for k, v in counters.items()
             if k.startswith("dispatch_chase:")
@@ -471,10 +474,15 @@ def _dispatch_refinement(ctx: Ctx) -> Dict[str, Any]:
             k.split(":", 1)[1]: v for k, v in counters.items()
             if k.startswith("dispatch_staleness_v2:")
         },
-        "evaluated": counters.get("dsv2:evaluated", 0),
-        "note": ("Per boot. Forward outcomes of refused chases: the suppression "
-                 "audit, gate 'dispatch_chase', anchored at the dispatch-time "
-                 "price."),
+        "v1_rejected_by_setup": {
+            k.split(":", 1)[1]: v for k, v in counters.items()
+            if k.startswith("dispatch_staleness:")
+        },
+        "evaluated": counters.get("staleness_v2_evaluated", 0),
+        "note": ("Per boot. 'evaluated' counts candidates V2 judged (it skips "
+                 "one with no dispatch-time price). Forward outcomes of refused "
+                 "chases: the suppression audit, gate 'dispatch_chase', "
+                 "anchored at the dispatch-time price."),
     }
     for r in out["rules"]:
         r["enqueue_rejected_by_setup"] = {
