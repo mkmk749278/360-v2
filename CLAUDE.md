@@ -2776,6 +2776,22 @@ python -m src.main
   that naked position. It is `row_missing` on `read.coindcx` now, and the
   app says NO STOP in red.
 
+- **Compare two systems at the same price, or the comparison is the
+  difference in pricing.** On 2026-12-10 I told the owner the engine beat the
+  analyst, +0.23% against 0.00% a trade. The engine figure was scored from the
+  stamped entry; the analyst's arms are walked from modelled fills. At the
+  user's fill the engine book read −0.02%, and the verdict went away. Before
+  ranking two books, ask what entry price each one is scored from.
+
+- **Grep the history for the opposite finding before shipping a gate.** The
+  chase gate was half built when `diag_catalog._entry_fidelity` turned out to
+  carry *"priced and withdrawn 2026-09-07"* for the same idea, with the
+  opposite result. It was found by reading the code next to the change,
+  not by searching. The two studies differ in window, method and size, so
+  both are written down and the forward audit decides, anchored at the
+  fillable price. When a finding contradicts an earlier one, name both and
+  ship the measurement that settles it.
+
 - **A diagnosing session must be able to read the subsystem it is
   diagnosing.** That same morning the only place a CoinDCX record's stop
   state could be read was the owner-only ops page, so the session had a

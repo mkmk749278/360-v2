@@ -152,6 +152,7 @@ def _build_registry() -> Dict[str, Tunable]:
         DISPATCH_STALENESS_V2_LIVE,
         DISPATCH_STALENESS_V2_TOWARD_SL_MAX_FRAC,
         DISPATCH_STALENESS_V2_TOWARD_TP_MAX_FRAC,
+        REFINE_TP_ROOM_MIN_RATIO,
         ENTRY_QUALITY_BUDGET_WINDOW,
         ENTRY_QUALITY_ENABLED,
         ENTRY_QUALITY_LIVE,
@@ -217,6 +218,9 @@ def _build_registry() -> Dict[str, Tunable]:
         COINDCX_EXECUTION_ALLOWED_UIDS,
         COINDCX_OPEN_TO_ALL,
     )
+    # The rule registry is the one list of refinement rules; ops renders the
+    # tunables from it, so a new rule gets its switch without a second edit.
+    from src.dispatch_refinement import RULES as _refine_rules
 
     items = [
         # ---- CoinDCX venue (2026-09-27) — edited ONLY from ops
@@ -1141,6 +1145,39 @@ def _build_registry() -> Dict[str, Tunable]:
             category="Signal gating",
             min_value=0.05,
             max_value=1.0,
+        ),
+        # ── Dispatch refinement (2026-12-10) — one mode per rule ─────────────
+        *[
+            Tunable(
+                key=_r.tunable_key,
+                label=f"Refine — {_r.label}",
+                description=(
+                    f"Paths: {', '.join(sorted(f'{a} {b}' for a, b in _r.paths))}. "
+                    f"enforce = suppress the candidate (stamped in the suppression "
+                    f"audit as {_r.gate_name}); shadow = deliver it and stamp the "
+                    f"flag on its closed record; off = not evaluated. Evidence: "
+                    f"{_r.evidence} Read read.dispatch_refinement before changing."
+                ),
+                type="str",
+                default=_r.default_mode,
+                category="Signal gating",
+                choices=("enforce", "shadow", "off"),
+            )
+            for _r in _refine_rules
+        ],
+        Tunable(
+            key="refine_tp_room_min_ratio",
+            label="Refine — TP1 room, minimum TP1 / stop",
+            description=(
+                "The tp_room rules reject (or flag) a candidate whose TP1 "
+                "distance is below this multiple of its designed stop distance. "
+                "Measured cutoff 1.6 (2026-12-10)."
+            ),
+            type="float",
+            default=REFINE_TP_ROOM_MIN_RATIO,
+            category="Signal gating",
+            min_value=0.5,
+            max_value=4.0,
         ),
         # ── Layer G — autonomous emission controller (S72) ──────────────────
         # The outer loop: consumes the suppression-audit gate verdicts + edge

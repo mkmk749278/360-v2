@@ -258,9 +258,26 @@ class TestEntryStaleness:
         monkeypatch.setattr(_scanner_mod, "DISPATCH_COOLDOWN_SEC", 0.0)
         scanner = _make_scanner_for_lifecycle()
         _seed_data_store_close(scanner, "BTCUSDT", 100.0)
-        sig = _make_signal(entry=100.2)  # 0.2% drift, well under 0.5%
+        # 0.05% drift toward TP1 = 0.05 / 1.05 of the TP1 distance, under the
+        # 0.10 chase budget. (0.2% stood here until 2026-12-10; it is 0.17 of
+        # TP1 and is now a chase by design — see the test below.)
+        sig = _make_signal(entry=100.05)
         ok = await scanner._enqueue_signal(sig)
         assert ok is True
+
+    @pytest.mark.asyncio
+    async def test_a_move_toward_tp1_past_the_chase_budget_is_refused(
+        self, monkeypatch, _real_staleness_check
+    ):
+        """2026-12-10: 0.2% already travelled toward a 1.2%-away TP1 (0.17)."""
+        monkeypatch.setattr(_scanner_mod, "DISPATCH_COOLDOWN_SEC", 0.0)
+        scanner = _make_scanner_for_lifecycle()
+        _seed_data_store_close(scanner, "BTCUSDT", 100.0)
+        ok = await scanner._enqueue_signal(_make_signal(entry=100.2))
+        assert ok is False
+        assert scanner._suppression_counters[
+            "dispatch_chase:FAILED_AUCTION_RECLAIM"
+        ] == 1
 
     @pytest.mark.asyncio
     async def test_stale_entry_rejected(self, monkeypatch, _real_staleness_check):

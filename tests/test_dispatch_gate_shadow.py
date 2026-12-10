@@ -259,3 +259,70 @@ class TestGateOverrideShadow:
         ok = await scanner._enqueue_signal(_make_signal())
         assert ok is False
         assert gate_env.records() == []
+
+
+class TestChaseGate:
+    """2026-12-10: a V2 block on the favourable side is ``dispatch_chase``,
+    and its suppression stamp anchors at the dispatch-time price."""
+
+    @staticmethod
+    def _live(monkeypatch, tp_frac: float = 0.10) -> None:
+        live = _sv2.StalenessV2Params(
+            enabled=True, live=True, toward_sl_max_frac=0.40, toward_tp_max_frac=tp_frac
+        )
+        monkeypatch.setattr(
+            _sv2.StalenessV2Params, "from_config", staticmethod(lambda: live)
+        )
+
+    @pytest.mark.asyncio
+    async def test_a_chase_is_named_and_anchored_at_the_fillable_price(
+        self, monkeypatch, gate_env
+    ):
+        from src import suppression_audit as sa
+
+        _block_gate_override(monkeypatch)
+        self._live(monkeypatch)
+        stamped = []
+        monkeypatch.setattr(sa, "stamp_candidate", lambda **kw: stamped.append(kw))
+        from src import runtime_tunables as rt
+        real_get = rt.get
+        monkeypatch.setattr(
+            rt, "get",
+            lambda k: True if k == "suppression_audit_enabled" else real_get(k),
+        )
+        scanner = _make_scanner()
+        # 0.6 of the 3.0 TP1 distance already travelled: under the old 0.35
+        # budget this passed only if < 1.05; at 0.10 (0.30) it is a chase.
+        _seed_price(scanner, 100.6)
+        ok = await scanner._enqueue_signal(_make_signal())
+        assert ok is False
+        assert scanner._suppression_counters["dispatch_chase:MEAN_REVERT"] == 1
+        assert scanner._suppression_counters["dispatch_staleness_v2:MEAN_REVERT"] == 0
+        rows = [r for r in stamped if r["gate_name"] == "dispatch_chase"]
+        assert len(rows) == 1
+        assert rows[0]["entry"] == pytest.approx(100.6)  # not the stamped 100.0
+
+    @pytest.mark.asyncio
+    async def test_the_old_budget_would_have_let_the_same_chase_through(
+        self, monkeypatch, gate_env
+    ):
+        # Reverting the bound reverts the outcome: this is what the change is.
+        _block_gate_override(monkeypatch)
+        self._live(monkeypatch, tp_frac=0.35)
+        scanner = _make_scanner()
+        _seed_price(scanner, 100.6)
+        assert await scanner._enqueue_signal(_make_signal()) is True
+
+    @pytest.mark.asyncio
+    async def test_adverse_drift_keeps_its_own_gate_name(self, monkeypatch, gate_env):
+        _block_gate_override(monkeypatch)
+        self._live(monkeypatch)
+        scanner = _make_scanner()
+        _seed_price(scanner, 98.2)
+        assert await scanner._enqueue_signal(_make_signal()) is False
+        assert scanner._suppression_counters["dispatch_staleness_v2:MEAN_REVERT"] == 1
+        assert scanner._suppression_counters["dispatch_chase:MEAN_REVERT"] == 0
+
+
+def test_the_shipped_chase_budget_is_the_measured_one():
+    assert config.DISPATCH_STALENESS_V2_TOWARD_TP_MAX_FRAC == pytest.approx(0.10)

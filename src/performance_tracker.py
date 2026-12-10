@@ -275,6 +275,11 @@ class SignalRecord:
     # differed by +1.944%/trade, 95% CI [+0.504, +3.333].
     promotion_change_pct: Optional[float] = None
 
+    # ``dispatch_refinement`` shadow flags at enqueue — see ``Signal.refine_flags``.
+    # ``None`` on every record closed before the stamp shipped (never asked),
+    # ``""`` when the rules ran and flagged nothing. Knowable only at enqueue.
+    refine_flags: Optional[str] = None
+
 
 @dataclass
 class ChannelStats:
@@ -363,6 +368,7 @@ class PerformanceTracker:
         pair_admission: str = "",
         promotion_age_sec: float = -1.0,
         promotion_change_pct: Optional[float] = None,
+        refine_flags: Optional[str] = None,
     ) -> None:
         """Record the outcome of a completed signal."""
         # Default signal quality fields to the actual PnL values when not provided
@@ -429,6 +435,7 @@ class PerformanceTracker:
             promotion_change_pct=(
                 None if promotion_change_pct is None else float(promotion_change_pct)
             ),
+            refine_flags=(None if refine_flags is None else str(refine_flags)),
         )
         self._records.append(record)
         self._save()

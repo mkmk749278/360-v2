@@ -4,6 +4,82 @@
 
 ---
 
+## OPEN 2026-12-10 — two engine errors seen in the Dec 9 log, not fixed here
+
+Read in the `runtime-truth-raw` artifact while doing the work below.
+- `execution.mark_price_feed: error in main loop` — **70 in one log, 68 in the
+  previous one**, each a `log.exception` whose traceback did not reach the
+  collected log. The mark feed is the fallback price for stale candles and the
+  first-observation stamp. Next step: read the traceback on the box
+  (`docker logs 360scalp-v2-engine | grep -A20 "error in main loop"`).
+- `structural_veto: delivered-row ring is FULL (2000) — evicting a CONFIRMED
+  row` — **374 times**. The retention policy is losing the population it keeps;
+  its own message says raise `max_delivered`. Not raised here: the cap is a
+  memory bound and needs its file size checked first.
+
+## 2026-12-10 — chase gate tightened and per-path refinement LIVE (owner sign-off)
+
+Owner: *"why can't we refine FAR and QCB without dark … dig where it's doing
+wrong … all paths … proceed and enable it, live for users and also measures."*
+
+**The finding (verified, `signal_performance.json` from the Dec 9 artifact):**
+re-scored at the user's FILL (`entry_fidelity.rebase`, break-even at the fill),
+4,381 delivered signals Sep → Dec 9 read **−0.02%/trade** (day CI −0.12..+0.07)
+against +0.12% on the stamped entry; MVRTP LONG +0.04% against +0.21%. The book
+splits on how far price had moved toward TP1 before the fill:
+- under 0.15%: **+0.23%** (n 2,575, CI +0.12..+0.33);
+- 0.15% or more: **−0.38%** (n 1,806, CI −0.53..−0.22).
+
+Every month Sep–Dec and both halves agree. The 0.15–0.5% bands lose even
+scored from the stamped entry, so it is not the drift in the numerator. As a
+fraction of TP1, drift under 0.10 reads +0.15% and 0.10 or more −0.49%.
+
+**This contradicts the 2026-09-07 tape study** below ("Do NOT gate on the
+drift"), which found the >0.5% rows carried +20% of real PnL on Aug 7 – Sep 6
+(~600 rows, tape-rebased, before break-even-at-fill existed). Different window,
+different method, 7× the rows here. The forward suppression audit decides which
+holds: refused chases are stamped as gate `dispatch_chase`, **anchored at the
+dispatch-time price** (scoring a refused chase from the stamped entry credits it
+with the drift it was refused for). **Read that gate's row after ~7 days; if
+its WOULD_WIN EV is positive, put the budget back (tunable, no deploy).**
+
+**Shipped (this PR):**
+- `DISPATCH_STALENESS_V2_TOWARD_TP_MAX_FRAC` default 0.35 → **0.10**. Expected
+  ~40% fewer delivered signals. **If the stored runtime tunable
+  `dispatch_staleness_v2_toward_tp_max_frac` shows "changed" on /control it
+  overrides this default — set it to 0.10 there.**
+- `src/dispatch_refinement.py` at the enqueue choke point, after staleness:
+  `tp_room` **enforcing** (TP1 ≥ 1.6× the designed stop) on QCB LONG, FAR LONG
+  and FAR SHORT. Their no-chase rows under 1.6×: −0.58% (n 90), −0.54% (n 51),
+  −0.66% (n 28), every interval excluding zero. Six more rules **shadow**:
+  QCB SHORT tp_room, FAR short vs 15m uptrend, LSR short in distribution, MVRTP
+  long in distribution/neutral, MVRTP long vs 15m downtrend, FAR long 08–13 UTC.
+  Most per-path leaks vanished once chased rows were removed (MVRTP 5m RANGING
+  −0.14% → +0.20%), which is why they are not live.
+- One ops switch per rule (`refine_<rule>_mode`: enforce / shadow / off) and
+  `refine_tp_room_min_ratio`; a per-rule blast-radius cap (more than 85% of the
+  last 50 rejected → degrade to shadow, counted `cap_degraded`).
+- `refine_flags` on Signal and the closed record (`None` = never asked, `""` =
+  asked, nothing flagged); `read.dispatch_refinement` on the diag console shows
+  modes, counters, chase rejections by setup, and each rule's flagged vs kept
+  outcome at the record and at the fill.
+
+**Watch after deploy (Shipping §4):** delivered signals per hour should fall by
+roughly 40%, not to zero; `dispatch_chase` and `refine_tp_room` counts appear
+in `read.dispatch_refinement`; `cap_degraded` stays 0. If delivery stops, set
+`dispatch_staleness_v2_toward_tp_max_frac` back to 0.35 and `refine_tp_room_mode`
+to off on /control.
+
+**Correction to the session's own chat claim:** the "MVRTP stop under 3% at
+1.2–1.6R loses −1.13%" group was described as a stop anchored to the live
+price. Wrong: the record's `sl_distance_pct_at_entry` is the *designed* stop
+and `shipped_sl_distance_pct` the real one (3.0%). The group's median chase is
+0.53%, so it is the chase finding again, not a separate defect.
+
+**Analyst vs engine:** the earlier same-session comparison (engine +0.23% vs
+analyst 0.00%) compared the engine at its stamp with the analyst at modelled
+fills. At the fill neither has a proven edge.
+
 ## 2026-12-05 — analyst tool timeouts: ledger reads off the loop, timing counter
 
 Owner asked how the 8:33 AM IST analyst run handled its timeouts. 5 of 9
