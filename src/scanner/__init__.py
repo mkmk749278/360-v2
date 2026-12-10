@@ -6810,6 +6810,8 @@ class Scanner:
         # (entry re-anchored at dispatch-time price) so the edge matrix
         # measures what V2 emission would have been worth.  When LIVE (owner
         # sign-off), V2 replaces V1 both ways.  See src/staleness_v2.py.
+        from src.dispatch_refinement import note_gate as _note_gate
+
         try:
             _cur_px = self._dispatch_current_price(sig)
             _v1_fresh = self._is_entry_fresh(sig, current_price=_cur_px)
@@ -6831,6 +6833,7 @@ class Scanner:
                     _v2_live = _sv2_params.live
                     _sc_v2 = getattr(sig, "setup_class", "UNKNOWN")
                     self._suppression_counters["dsv2:evaluated"] += 1
+                    _note_gate("staleness_v2_evaluated")
                     if _v2_dec.fresh and not _v1_fresh:
                         self._suppression_counters[f"dsv2:rescue:{_sc_v2}"] += 1
                     elif (not _v2_dec.fresh) and _v1_fresh:
@@ -6858,6 +6861,7 @@ class Scanner:
                 _sc = getattr(sig, "setup_class", "UNKNOWN")
                 self._suppression_counters[f"{_stale_gate}:{_sc}"] += 1
                 self._suppression_counters[f"enqueue_stage:{_stale_gate}:{_sc}"] += 1
+                _note_gate(_stale_gate, _sc)
                 log.info(
                     "{} skip {} {} entry={:.6f} drifted",
                     _stale_gate,
@@ -6896,6 +6900,7 @@ class Scanner:
                 _gate = _rv.reject.gate_name
                 self._suppression_counters[f"{_gate}:{_sc}"] += 1
                 self._suppression_counters[f"enqueue_stage:{_gate}:{_sc}"] += 1
+                _dr.note_gate(_gate, _sc)
                 log.info(
                     "{} skip {} {} {} entry={:.6f}",
                     _gate,

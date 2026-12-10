@@ -4,6 +4,26 @@
 
 ---
 
+## OPEN 2026-12-10 — hourly liveness watch red on every run since ≥ Dec 6 (issue #1126)
+
+Four probes, each sustained 66–106 audit cycles, none caused by #1127:
+`sar_ledger_candles` 55% unfetchable (15m gap/duplicate bar),
+`edge_reconciliation` BREAKDOWN_SHORT realized−counterfactual +0.69R (bound
+0.3), `range_fade_emission` 1,363 detections and 0 emissions (post-scoring
+blocked rows measure +0.14R), `tuned_variants` 29 `atr_arm_uncomputable`.
+Not worked this session; next session's first item.
+
+## 2026-12-10 (later) — the refinement panel read 0 in production; fixed
+
+Read through the guest door right after #1127 deployed: rules evaluating,
+`chase_gate.evaluated: 0`. The diag read the scanner's
+`_suppression_counters`, which `scanner/__init__.py` **clears every scan
+cycle** — so the "per boot" panel showed one cycle at best. Its test passed
+because it hand-built that dict. Counts now live in
+`dispatch_refinement.note_gate` / `gate_counts`, written at the same reject
+sites; a scanner-level test clears the dict the way a cycle does and fails
+against the old code.
+
 ## OPEN 2026-12-10 — two engine errors seen in the Dec 9 log, not fixed here
 
 Read in the `runtime-truth-raw` artifact while doing the work below.

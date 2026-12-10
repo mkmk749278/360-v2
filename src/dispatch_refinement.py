@@ -239,12 +239,36 @@ class _State:
     def __init__(self) -> None:
         self.lock = threading.Lock()
         self.counters: Counter = Counter()
+        #: Enqueue-stage rejections by ``gate:setup``, per boot. The scanner's
+        #: own ``_suppression_counters`` is cleared every scan cycle, so a
+        #: diag reading it sees one cycle at best — usually nothing.
+        self.gates: Counter = Counter()
         self.windows: Dict[str, Deque[bool]] = {
             r.key: deque(maxlen=CAP_WINDOW) for r in RULES
         }
 
 
 _STATE = _State()
+
+
+def note_gate(gate: str, setup: str = "") -> None:
+    """Count one enqueue-stage event (``gate``, ``setup``) for this boot.
+
+    Called by the scanner for the chase / staleness-V2 rejections and the
+    refinement rejections, plus ``staleness_v2_evaluated`` per candidate V2
+    actually judged. Never raises.
+    """
+    try:
+        with _STATE.lock:
+            _STATE.gates[f"{gate}:{setup}" if setup else gate] += 1
+    except Exception:  # pragma: no cover - a counter must never cost a signal
+        pass
+
+
+def gate_counts() -> Dict[str, int]:
+    """Per-boot enqueue-stage counts written by :func:`note_gate`."""
+    with _STATE.lock:
+        return dict(_STATE.gates)
 
 
 def reset_for_tests() -> None:
