@@ -114,3 +114,6 @@ data/pricing_freshness.json.tmp
 # again: it differs on every branch and conflicted on every merge.
 .tmp
 .venv-engine/
+# Opportunity Radar copies and the rclone cache (scripts/radar.sh)
+radar/
+.cache/

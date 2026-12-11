@@ -48,6 +48,7 @@ Ask before every code change: **"How does this make signals more profitable for 
    Start here — everything below reads faster once the map is in place.
 3. `OWNER_BRIEF.md` — doctrine, business rules, the *why*
 4. `ACTIVE_CONTEXT.md` — current state, open items, recent changes
+5. **Read the Opportunity Radar at the start of every session** (owner, 12 DEC 2026: grow every day against the competition and the real world): `scripts/radar.sh pull` shows the COMMON section (all projects) and the Lumin app's section (engine, app and ops) from Drive `My Drive/Radar/` (Gemini's daily Doc, Claude's `where_we_are.md`, the daily `scorecard.csv`). Act on what fits, add a dated line under this project's notes in `radar/where_we_are.md`, then `scripts/radar.sh push`. Never write personal details there.
 
 **The four documents divide cleanly — don't duplicate across them:**
 
