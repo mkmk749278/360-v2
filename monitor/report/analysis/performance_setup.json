@@ -1,39 +1,39 @@
 [
   {
     "setup": "MOVER_TREND_PULLBACK",
-    "n": 3452,
-    "wins": 1155,
-    "losses": 1401,
-    "neutral": 896,
+    "n": 3488,
+    "wins": 1167,
+    "losses": 1416,
+    "neutral": 905,
     "win_rate_pct": 33.5,
-    "avg_pnl_pct": 0.2492
+    "avg_pnl_pct": 0.2497
   },
   {
     "setup": "QUIET_COMPRESSION_BREAK",
-    "n": 745,
-    "wins": 218,
-    "losses": 340,
-    "neutral": 187,
-    "win_rate_pct": 29.3,
-    "avg_pnl_pct": 0.1636
+    "n": 751,
+    "wins": 219,
+    "losses": 343,
+    "neutral": 189,
+    "win_rate_pct": 29.2,
+    "avg_pnl_pct": 0.1606
   },
   {
     "setup": "FAILED_AUCTION_RECLAIM",
-    "n": 503,
-    "wins": 115,
-    "losses": 214,
-    "neutral": 174,
-    "win_rate_pct": 22.9,
-    "avg_pnl_pct": 0.0167
+    "n": 508,
+    "wins": 116,
+    "losses": 217,
+    "neutral": 175,
+    "win_rate_pct": 22.8,
+    "avg_pnl_pct": 0.0114
   },
   {
     "setup": "MOVER_AVWAP_SCALP",
-    "n": 413,
+    "n": 417,
     "wins": 105,
-    "losses": 176,
-    "neutral": 132,
-    "win_rate_pct": 25.4,
-    "avg_pnl_pct": -0.0903
+    "losses": 177,
+    "neutral": 135,
+    "win_rate_pct": 25.2,
+    "avg_pnl_pct": -0.0928
   },
   {
     "setup": "DIVERGENCE_CONTINUATION",
@@ -46,12 +46,12 @@
   },
   {
     "setup": "LIQUIDITY_SWEEP_REVERSAL",
-    "n": 267,
+    "n": 269,
     "wins": 79,
-    "losses": 127,
+    "losses": 129,
     "neutral": 61,
-    "win_rate_pct": 29.6,
-    "avg_pnl_pct": -0.0525
+    "win_rate_pct": 29.4,
+    "avg_pnl_pct": -0.067
   },
   {
     "setup": "SR_FLIP_RETEST",
@@ -64,12 +64,12 @@
   },
   {
     "setup": "BREAKDOWN_SHORT",
-    "n": 95,
+    "n": 96,
     "wins": 31,
-    "losses": 36,
+    "losses": 37,
     "neutral": 28,
-    "win_rate_pct": 32.6,
-    "avg_pnl_pct": 0.7583
+    "win_rate_pct": 32.3,
+    "avg_pnl_pct": 0.7358
   },
   {
     "setup": "TREND_PULLBACK_EMA",
@@ -127,12 +127,12 @@
   },
   {
     "setup": "WHALE_MOMENTUM",
-    "n": 4,
+    "n": 5,
     "wins": 1,
     "losses": 2,
-    "neutral": 1,
-    "win_rate_pct": 25.0,
-    "avg_pnl_pct": -0.1741
+    "neutral": 2,
+    "win_rate_pct": 20.0,
+    "avg_pnl_pct": -0.1393
   },
   {
     "setup": "RANGE_FADE",
