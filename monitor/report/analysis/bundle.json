@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-12T15:03:13.612932+00:00",
-  "generated_at_ts": 1797087793.6129324,
+  "generated_at": "2026-12-13T13:48:25.513217+00:00",
+  "generated_at_ts": 1797169705.5132174,
   "lookback_hours": 24,
   "channel": "360_SCALP",
   "git_sha": "28fcc537982702d979d87bc06c80f37ddbac4f65",
@@ -15,8 +15,8 @@
     "analysis/emission_controller.json"
   ],
   "counts": {
-    "strategy_matrix_cells": 17815,
-    "strategy_matrix_scored_cells": 7383,
+    "strategy_matrix_cells": 17929,
+    "strategy_matrix_scored_cells": 7449,
     "performance_setups": 16,
     "suppression_gates": 0
   },
