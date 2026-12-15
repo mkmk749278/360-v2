@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-14T14:50:05.919973+00:00",
-  "generated_at_ts": 1797259805.9199727,
+  "generated_at": "2026-12-15T19:50:46.711902+00:00",
+  "generated_at_ts": 1797364246.7119024,
   "lookback_hours": 24,
   "channel": "360_SCALP",
   "git_sha": "28fcc537982702d979d87bc06c80f37ddbac4f65",
@@ -15,8 +15,8 @@
     "analysis/emission_controller.json"
   ],
   "counts": {
-    "strategy_matrix_cells": 18002,
-    "strategy_matrix_scored_cells": 7502,
+    "strategy_matrix_cells": 18111,
+    "strategy_matrix_scored_cells": 7538,
     "performance_setups": 16,
     "suppression_gates": 0
   },
@@ -68,22 +68,15 @@
       },
       {
         "strategy": "MOVER_TREND_PULLBACK@TUNED",
-        "context_key": "ASIA/MARKDOWN/COMPRESSED/BTC_FALLING",
-        "edge_r": -7.942722975182207,
-        "n": 50,
-        "verdict": "NEGATIVE"
-      },
-      {
-        "strategy": "MOVER_TREND_PULLBACK@TUNED",
         "context_key": "NY/VOLATILE_EXPANSION/CASCADE/BTC_NEUTRAL",
-        "edge_r": -3.2931923647681924,
+        "edge_r": -3.2976758149446015,
         "n": 50,
         "verdict": "NEGATIVE"
       },
       {
         "strategy": "MOVER_TREND_PULLBACK@TUNED",
         "context_key": "LONDON/VOLATILE_EXPANSION/CASCADE/BTC_FALLING",
-        "edge_r": -1.9149101747348671,
+        "edge_r": -1.9350843544354919,
         "n": 50,
         "verdict": "NEGATIVE"
       },
@@ -92,6 +85,13 @@
         "context_key": "OFF_HOURS/DISTRIBUTION/EXPANDED/BTC_FALLING/MIDCAP",
         "edge_r": -1.8101314140336724,
         "n": 19,
+        "verdict": "NEGATIVE"
+      },
+      {
+        "strategy": "LIQUIDITY_SWEEP_REVERSAL",
+        "context_key": "OFF_HOURS/DISTRIBUTION/EXPANDED/BTC_FALLING",
+        "edge_r": -1.7471325394587067,
+        "n": 21,
         "verdict": "NEGATIVE"
       }
     ],
