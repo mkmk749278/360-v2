@@ -2,224 +2,223 @@
 
 ## Executive summary
 - Overall health/freshness: **healthy**
-- Top anomalies/concerns: LIQUIDITY_SWEEP_REVERSAL, MOVER_TREND_PULLBACK, FAILED_AUCTION_RECLAIM
-- Top promising signals/paths: none
-- Recommended next investigation target: **LIQUIDITY_SWEEP_REVERSAL**
+- Top anomalies/concerns: MOVER_TREND_PULLBACK, LIQUIDITY_SWEEP_REVERSAL, MOVER_AVWAP_SCALP
+- Top promising signals/paths: FAILED_AUCTION_RECLAIM
+- Recommended next investigation target: **MOVER_TREND_PULLBACK**
 
 ## Runtime health
 - Engine running: `True` (status=running, health=healthy)
-- Heartbeat age: `15` sec (warning=False)
-- Latest performance record age: `2577` sec
+- Heartbeat age: `0` sec (warning=False)
+- Latest performance record age: `3085` sec
 - Circuit breaker: healthy (not halted)
 
 ## Path funnel truth
 | Path/Setup | Attempts | No-signal | Generated | Scanner prep | Gated | Emitted | Classification |
 |---|---:|---:|---:|---:|---:|---:|---|
-| BREAKDOWN_SHORT | 0 | 0 | 41 | 41 | 30 | 3 | low-sample (none) |
-| DIVERGENCE_CONTINUATION | 0 | 0 | 4017 | 4017 | 3505 | 18 | low-sample (none) |
-| EVAL::BREAKDOWN_SHORT | 51371 | 51375 | 12 | 0 | 0 | 0 | low-sample (breakout_not_found) |
-| EVAL::CONTINUATION_LIQUIDITY_SWEEP | 46283 | 46283 | 0 | 0 | 0 | 0 | non-generating (cls_disabled_merged_into_lsr) |
-| EVAL::DIVERGENCE_CONTINUATION | 46059 | 44785 | 1490 | 0 | 0 | 0 | low-sample (cvd_divergence_failed) |
-| EVAL::FAILED_AUCTION_RECLAIM | 46308 | 45237 | 1141 | 0 | 0 | 0 | low-sample (auction_not_detected) |
-| EVAL::FUNDING_EXTREME | 46521 | 46418 | 119 | 0 | 0 | 0 | low-sample (funding_not_extreme) |
-| EVAL::LIQUIDATION_REVERSAL | 40668 | 40678 | 0 | 0 | 0 | 0 | non-generating (cascade_threshold_not_met) |
-| EVAL::MA_CROSS_TREND_SHIFT | 46385 | 46412 | 3 | 0 | 0 | 0 | low-sample (no_ma_cross) |
-| EVAL::MEAN_REVERT | 46418 | 45399 | 1357 | 0 | 0 | 0 | low-sample (no_extension) |
-| EVAL::MOVER_AVWAP_SCALP | 53647 | 57505 | 479 | 0 | 0 | 0 | low-sample (no_avwap_tag) |
-| EVAL::MOVER_TREND_PULLBACK | 51389 | 46726 | 6880 | 0 | 0 | 0 | low-sample (mover_run_too_small) |
-| EVAL::OPENING_RANGE_BREAKOUT | 46266 | 46266 | 0 | 0 | 0 | 0 | non-generating (feature_disabled) |
-| EVAL::POST_DISPLACEMENT_CONTINUATION | 46287 | 46288 | 14 | 0 | 0 | 0 | low-sample (regime_blocked) |
-| EVAL::QUIET_COMPRESSION_BREAK | 46048 | 46033 | 24 | 0 | 0 | 0 | low-sample (regime_blocked) |
-| EVAL::RANGE_FADE | 46760 | 46049 | 892 | 0 | 0 | 0 | low-sample (no_range_edge) |
-| EVAL::SR_FLIP_RETEST | 45779 | 45861 | 168 | 0 | 0 | 0 | low-sample (flip_close_not_confirmed) |
-| EVAL::STANDARD | 39968 | 37801 | 2362 | 0 | 0 | 0 | low-sample (momentum_reject) |
-| EVAL::TREND_PULLBACK | 40169 | 39822 | 392 | 0 | 0 | 0 | low-sample (h1_trend_not_aligned) |
-| EVAL::VOLUME_SURGE_BREAKOUT | 51340 | 51353 | 13 | 0 | 0 | 0 | low-sample (breakout_not_found) |
-| EVAL::WHALE_MOMENTUM | 40681 | 40682 | 0 | 0 | 0 | 0 | non-generating (momentum_reject) |
-| FAILED_AUCTION_RECLAIM | 0 | 0 | 2786 | 2786 | 2091 | 22 | active-low-quality (none) |
-| FUNDING_EXTREME_SIGNAL | 0 | 0 | 459 | 459 | 171 | 1 | low-sample (none) |
-| LIQUIDITY_SWEEP_REVERSAL | 0 | 0 | 9710 | 9710 | 8922 | 61 | active-low-quality (none) |
-| MA_CROSS_TREND_SHIFT | 0 | 0 | 4 | 4 | 1 | 0 | low-sample (none) |
-| MEAN_REVERT | 0 | 0 | 3098 | 3098 | 1956 | 1 | low-sample (none) |
-| MOVER_AVWAP_SCALP | 0 | 0 | 1095 | 1095 | 319 | 41 | active-low-quality (none) |
-| MOVER_TREND_PULLBACK | 0 | 0 | 16315 | 16315 | 8892 | 311 | active-low-quality (none) |
-| POST_DISPLACEMENT_CONTINUATION | 0 | 0 | 23 | 23 | 18 | 0 | low-sample (none) |
-| QUIET_COMPRESSION_BREAK | 0 | 0 | 54 | 54 | 5 | 9 | active-low-quality (none) |
-| RANGE_FADE | 0 | 0 | 1861 | 1861 | 1506 | 0 | low-sample (none) |
-| SR_FLIP_RETEST | 0 | 0 | 480 | 480 | 224 | 11 | low-sample (none) |
-| TREND_PULLBACK_EMA | 0 | 0 | 1197 | 1197 | 861 | 46 | low-sample (none) |
-| VOLUME_SURGE_BREAKOUT | 0 | 0 | 44 | 44 | 2 | 7 | low-sample (none) |
+| BREAKDOWN_SHORT | 0 | 0 | 32 | 32 | 5 | 5 | active-low-quality (none) |
+| DIVERGENCE_CONTINUATION | 0 | 0 | 4340 | 4340 | 3627 | 22 | low-sample (none) |
+| EVAL::BREAKDOWN_SHORT | 45641 | 45647 | 6 | 0 | 0 | 0 | low-sample (breakout_not_found) |
+| EVAL::CONTINUATION_LIQUIDITY_SWEEP | 44279 | 44280 | 0 | 0 | 0 | 0 | non-generating (cls_disabled_merged_into_lsr) |
+| EVAL::DIVERGENCE_CONTINUATION | 44073 | 42877 | 1395 | 0 | 0 | 0 | low-sample (cvd_divergence_failed) |
+| EVAL::FAILED_AUCTION_RECLAIM | 44298 | 43527 | 840 | 0 | 0 | 0 | low-sample (auction_not_detected) |
+| EVAL::FUNDING_EXTREME | 44155 | 43957 | 217 | 0 | 0 | 0 | low-sample (funding_not_extreme) |
+| EVAL::LIQUIDATION_REVERSAL | 37054 | 37062 | 0 | 0 | 0 | 0 | non-generating (cascade_threshold_not_met) |
+| EVAL::MA_CROSS_TREND_SHIFT | 44371 | 44390 | 7 | 0 | 0 | 0 | low-sample (no_ma_cross) |
+| EVAL::MEAN_REVERT | 44397 | 43251 | 1618 | 0 | 0 | 0 | low-sample (no_extension) |
+| EVAL::MOVER_AVWAP_SCALP | 48113 | 52928 | 506 | 0 | 0 | 0 | low-sample (no_avwap_tag) |
+| EVAL::MOVER_TREND_PULLBACK | 45657 | 42002 | 6087 | 0 | 0 | 0 | low-sample (mover_run_too_small) |
+| EVAL::OPENING_RANGE_BREAKOUT | 43836 | 43837 | 0 | 0 | 0 | 0 | non-generating (feature_disabled) |
+| EVAL::POST_DISPLACEMENT_CONTINUATION | 44280 | 44297 | 0 | 0 | 0 | 0 | non-generating (regime_blocked) |
+| EVAL::QUIET_COMPRESSION_BREAK | 44056 | 44012 | 57 | 0 | 0 | 0 | low-sample (regime_blocked) |
+| EVAL::RANGE_FADE | 44873 | 43451 | 1938 | 0 | 0 | 0 | low-sample (no_range_edge) |
+| EVAL::SR_FLIP_RETEST | 43722 | 43922 | 112 | 0 | 0 | 0 | low-sample (flip_close_not_confirmed) |
+| EVAL::STANDARD | 36657 | 35032 | 1861 | 0 | 0 | 0 | low-sample (momentum_reject) |
+| EVAL::TREND_PULLBACK | 36899 | 36666 | 272 | 0 | 0 | 0 | low-sample (h1_trend_not_aligned) |
+| EVAL::VOLUME_SURGE_BREAKOUT | 45613 | 45589 | 47 | 0 | 0 | 0 | low-sample (breakout_not_found) |
+| EVAL::WHALE_MOMENTUM | 37064 | 37069 | 0 | 0 | 0 | 0 | non-generating (momentum_reject) |
+| FAILED_AUCTION_RECLAIM | 0 | 0 | 2291 | 2291 | 1770 | 18 | active-healthy (none) |
+| FUNDING_EXTREME_SIGNAL | 0 | 0 | 699 | 699 | 232 | 1 | low-sample (none) |
+| LIQUIDATION_REVERSAL | 0 | 0 | 1 | 1 | 1 | 0 | low-sample (none) |
+| LIQUIDITY_SWEEP_REVERSAL | 0 | 0 | 8491 | 8491 | 7703 | 63 | active-low-quality (none) |
+| MA_CROSS_TREND_SHIFT | 0 | 0 | 11 | 11 | 2 | 3 | low-sample (none) |
+| MEAN_REVERT | 0 | 0 | 3830 | 3830 | 2472 | 2 | low-sample (none) |
+| MOVER_AVWAP_SCALP | 0 | 0 | 1199 | 1199 | 201 | 61 | active-low-quality (none) |
+| MOVER_TREND_PULLBACK | 0 | 0 | 15289 | 15289 | 7875 | 329 | active-low-quality (none) |
+| QUIET_COMPRESSION_BREAK | 0 | 0 | 141 | 141 | 35 | 14 | active-low-quality (none) |
+| RANGE_FADE | 0 | 0 | 4408 | 4408 | 3004 | 0 | low-sample (none) |
+| SR_FLIP_RETEST | 0 | 0 | 251 | 251 | 149 | 13 | low-sample (none) |
+| TREND_PULLBACK_EMA | 0 | 0 | 882 | 882 | 671 | 31 | low-sample (none) |
+| VOLUME_SURGE_BREAKOUT | 0 | 0 | 111 | 111 | 18 | 5 | low-sample (none) |
 
 ## Evaluator no-signal reasons
-- **EVAL::BREAKDOWN_SHORT** (total=51375): breakout_not_found=29253, basic_filters_failed=13023, move_not_fresh=5845, breakout_stale=2284, retest_proximity_failed=769, volume_spike_missing=156, move_exhausted=40, missing_fvg_or_orderblock=5
-- **EVAL::CONTINUATION_LIQUIDITY_SWEEP** (total=46283): cls_disabled_merged_into_lsr=46283
-- **EVAL::DIVERGENCE_CONTINUATION** (total=44785): cvd_divergence_failed=18481, h1_trend_not_aligned=12206, basic_filters_failed=10212, ema_alignment_reject=3376, retest_proximity_failed=382, missing_fvg_or_orderblock=128
-- **EVAL::FAILED_AUCTION_RECLAIM** (total=45237): auction_not_detected=28454, basic_filters_failed=10067, reclaim_hold_failed=3024, tail_too_small=2340, regime_blocked=1297, rsi_reject=55
-- **EVAL::FUNDING_EXTREME** (total=46418): funding_not_extreme=32370, basic_filters_failed=9436, missing_funding_rate=3029, ema_alignment_reject=932, rsi_reject=432, cvd_divergence_failed=119, momentum_reject=74, missing_fvg_or_orderblock=26
-- **EVAL::LIQUIDATION_REVERSAL** (total=40678): cascade_threshold_not_met=30095, basic_filters_failed=10108, cvd_divergence_failed=260, rsi_reject=203, missing_fvg_or_orderblock=9, volume_spike_missing=3
-- **EVAL::MA_CROSS_TREND_SHIFT** (total=46412): no_ma_cross=35405, basic_filters_failed=10236, ma_cross_cooldown=428, ma_cross_htf_misaligned=343
-- **EVAL::MEAN_REVERT** (total=45399): no_extension=37273, basic_filters_failed=8126
-- **EVAL::MOVER_AVWAP_SCALP** (total=57505): no_avwap_tag=21438, no_mover_leg=14450, basic_filters_failed=13139, avwap_slope_against=5147, avwap_reclaim_no_volume=1736, no_avwap_reclaim=1528, anchor_too_recent=67
-- **EVAL::MOVER_TREND_PULLBACK** (total=46726): mover_run_too_small=22434, basic_filters_failed=13082, no_reclaim=9301, no_pullback_tag=1909
-- **EVAL::OPENING_RANGE_BREAKOUT** (total=46266): feature_disabled=46266
-- **EVAL::POST_DISPLACEMENT_CONTINUATION** (total=46288): regime_blocked=27615, breakout_not_found=13169, basic_filters_failed=3393, adx_reject=2012, ema_alignment_reject=99
-- **EVAL::QUIET_COMPRESSION_BREAK** (total=46033): regime_blocked=19858, compression_not_detected=18568, basic_filters_failed=6658, breakout_not_detected=868, volume_confirmation_failed=77, rsi_reject=4
-- **EVAL::RANGE_FADE** (total=46049): no_range_edge=37921, basic_filters_failed=8128
-- **EVAL::SR_FLIP_RETEST** (total=45861): flip_close_not_confirmed=29380, basic_filters_failed=10046, long_break_volume_thin=1962, retest_out_of_zone=1594, regime_blocked=1289, h1_break_not_confirmed=751, reclaim_hold_failed=556, long_acceptance_not_held=98, ema_alignment_reject=78, wick_quality_failed=65, whipsaw_flip=36, missing_fvg_or_orderblock=6
-- **EVAL::STANDARD** (total=37801): momentum_reject=11877, adx_reject=8924, basic_filters_failed=6294, sweeps_not_detected=3939, macd_reject=3255, ema_alignment_reject=2885, htf_poi_unanchored=535, mtf_reject=35, rsi_reject=33, invalid_sl_geometry=24
-- **EVAL::TREND_PULLBACK** (total=39822): h1_trend_not_aligned=14533, ema_alignment_reject=6947, basic_filters_failed=4984, h1_pullback_not_confirmed=4298, ema_not_tested_prev=2958, no_ema_reclaim_close=2615, body_conviction_fail=1410, rsi_reject=1011, prev_already_below_emas=349, no_prev_low_break=261, prev_already_above_emas=155, no_prev_high_break=146, momentum_flat=75, ema21_not_tagged=38, momentum_reject=26, missing_fvg_or_orderblock=16
-- **EVAL::VOLUME_SURGE_BREAKOUT** (total=51353): breakout_not_found=30067, basic_filters_failed=13019, move_not_fresh=5223, breakout_stale=2104, retest_proximity_failed=698, volume_spike_missing=176, move_exhausted=50, missing_fvg_or_orderblock=16
-- **EVAL::WHALE_MOMENTUM** (total=40682): momentum_reject=30455, recent_ticks_insufficient=6865, basic_filters_failed=3362
+- **EVAL::BREAKDOWN_SHORT** (total=45647): breakout_not_found=25399, basic_filters_failed=11370, move_not_fresh=5291, breakout_stale=2079, volume_spike_missing=984, retest_proximity_failed=489, move_exhausted=30, missing_fvg_or_orderblock=5
+- **EVAL::CONTINUATION_LIQUIDITY_SWEEP** (total=44280): cls_disabled_merged_into_lsr=44280
+- **EVAL::DIVERGENCE_CONTINUATION** (total=42877): cvd_divergence_failed=17863, h1_trend_not_aligned=11762, basic_filters_failed=9408, ema_alignment_reject=3145, retest_proximity_failed=530, missing_fvg_or_orderblock=169
+- **EVAL::FAILED_AUCTION_RECLAIM** (total=43527): auction_not_detected=28072, basic_filters_failed=9233, reclaim_hold_failed=3137, tail_too_small=1982, regime_blocked=1047, rsi_reject=56
+- **EVAL::FUNDING_EXTREME** (total=43957): funding_not_extreme=30663, basic_filters_failed=9168, ema_alignment_reject=1496, missing_funding_rate=1479, rsi_reject=749, momentum_reject=198, cvd_divergence_failed=167, missing_fvg_or_orderblock=37
+- **EVAL::LIQUIDATION_REVERSAL** (total=37062): cascade_threshold_not_met=27303, basic_filters_failed=9290, cvd_divergence_failed=240, rsi_reject=219, missing_fvg_or_orderblock=9, volume_spike_missing=1
+- **EVAL::MA_CROSS_TREND_SHIFT** (total=44390): no_ma_cross=34122, basic_filters_failed=9417, ma_cross_htf_misaligned=483, ma_cross_cooldown=368
+- **EVAL::MEAN_REVERT** (total=43251): no_extension=36727, basic_filters_failed=6524
+- **EVAL::MOVER_AVWAP_SCALP** (total=52928): no_avwap_tag=23320, no_mover_leg=11869, basic_filters_failed=11500, avwap_slope_against=3757, avwap_reclaim_no_volume=1373, no_avwap_reclaim=1086, anchor_too_recent=23
+- **EVAL::MOVER_TREND_PULLBACK** (total=42002): mover_run_too_small=20714, basic_filters_failed=11445, no_reclaim=8593, no_pullback_tag=1250
+- **EVAL::OPENING_RANGE_BREAKOUT** (total=43837): feature_disabled=43837
+- **EVAL::POST_DISPLACEMENT_CONTINUATION** (total=44297): regime_blocked=27304, breakout_not_found=12501, basic_filters_failed=2696, adx_reject=1711, ema_alignment_reject=85
+- **EVAL::QUIET_COMPRESSION_BREAK** (total=44012): regime_blocked=17944, compression_not_detected=17095, basic_filters_failed=6529, breakout_not_detected=1499, macd_reject=822, volume_confirmation_failed=107, missing_fvg_or_orderblock=14, rsi_reject=2
+- **EVAL::RANGE_FADE** (total=43451): no_range_edge=36924, basic_filters_failed=6527
+- **EVAL::SR_FLIP_RETEST** (total=43922): flip_close_not_confirmed=28568, basic_filters_failed=9216, long_break_volume_thin=2014, retest_out_of_zone=1227, regime_blocked=1041, h1_break_not_confirmed=1039, reclaim_hold_failed=413, long_acceptance_not_held=185, ema_alignment_reject=96, whipsaw_flip=70, wick_quality_failed=51, missing_fvg_or_orderblock=2
+- **EVAL::STANDARD** (total=35032): momentum_reject=11765, adx_reject=8468, basic_filters_failed=4924, sweeps_not_detected=4325, macd_reject=2668, ema_alignment_reject=2339, htf_poi_unanchored=481, rsi_reject=49, invalid_sl_geometry=13
+- **EVAL::TREND_PULLBACK** (total=36666): h1_trend_not_aligned=12511, h1_pullback_not_confirmed=5598, ema_alignment_reject=5304, basic_filters_failed=4676, ema_not_tested_prev=3082, no_ema_reclaim_close=2269, body_conviction_fail=1250, rsi_reject=1093, prev_already_below_emas=253, no_prev_low_break=179, prev_already_above_emas=173, no_prev_high_break=151, momentum_flat=66, ema21_not_tagged=28, missing_fvg_or_orderblock=23, momentum_reject=10
+- **EVAL::VOLUME_SURGE_BREAKOUT** (total=45589): breakout_not_found=24109, basic_filters_failed=11368, move_not_fresh=6263, breakout_stale=2048, volume_spike_missing=1095, retest_proximity_failed=685, move_exhausted=13, missing_fvg_or_orderblock=8
+- **EVAL::WHALE_MOMENTUM** (total=37069): momentum_reject=27215, recent_ticks_insufficient=7617, basic_filters_failed=2237
 
 ## Pre-scoring gate rejects (setup-compat / execution-quality)
-- **BREAKDOWN_SHORT** (total=29): execution:overextended=21, context_floor=8
-- **DIVERGENCE_CONTINUATION** (total=72): setup_compat:regime_VOLATILE_UNSUITABLE=46, setup_compat:regime_BREAKOUT_EXPANSION=16, execution:overextended=10
-- **FAILED_AUCTION_RECLAIM** (total=1026): setup_compat:regime_STRONG_TREND=543, execution:overextended=483
-- **FUNDING_EXTREME_SIGNAL** (total=385): execution:trigger_not_confirmed=385
-- **LIQUIDITY_SWEEP_REVERSAL** (total=2305): setup_compat:regime_STRONG_TREND=853, execution:overextended=739, execution:trigger_not_confirmed=713
-- **MA_CROSS_TREND_SHIFT** (total=2): execution:overextended=2
-- **MEAN_REVERT** (total=2022): setup_compat:regime_STRONG_TREND=1125, setup_compat:regime_WEAK_TREND=692, execution:overextended=204, entry_quality=1
-- **MOVER_AVWAP_SCALP** (total=648): execution:overextended=425, execution:trigger_not_confirmed=129, entry_quality=94
-- **MOVER_TREND_PULLBACK** (total=8966): execution:trigger_not_confirmed=4813, execution:overextended=2853, entry_quality=1300
-- **RANGE_FADE** (total=1382): setup_compat:regime_STRONG_TREND=700, setup_compat:regime_WEAK_TREND=349, execution:overextended=207, setup_compat:regime_VOLATILE_UNSUITABLE=124, context_edge=2
-- **TREND_PULLBACK_EMA** (total=1086): setup_compat:regime_CLEAN_RANGE=623, setup_compat:regime_DIRTY_RANGE=358, entry_quality=84, setup_compat:regime_VOLATILE_UNSUITABLE=21
+- **BREAKDOWN_SHORT** (total=9): context_floor=9
+- **DIVERGENCE_CONTINUATION** (total=81): setup_compat:regime_VOLATILE_UNSUITABLE=67, setup_compat:regime_BREAKOUT_EXPANSION=12, execution:overextended=2
+- **FAILED_AUCTION_RECLAIM** (total=925): setup_compat:regime_STRONG_TREND=571, execution:overextended=354
+- **FUNDING_EXTREME_SIGNAL** (total=573): execution:trigger_not_confirmed=573
+- **LIQUIDATION_REVERSAL** (total=1): execution:trigger_not_confirmed=1
+- **LIQUIDITY_SWEEP_REVERSAL** (total=2520): execution:overextended=979, setup_compat:regime_STRONG_TREND=903, execution:trigger_not_confirmed=638
+- **MA_CROSS_TREND_SHIFT** (total=4): setup_compat:regime_DIRTY_RANGE=2, execution:trigger_not_confirmed=1, setup_compat:regime_CLEAN_RANGE=1
+- **MEAN_REVERT** (total=2274): setup_compat:regime_STRONG_TREND=1023, setup_compat:regime_WEAK_TREND=955, execution:overextended=294, entry_quality=2
+- **MOVER_AVWAP_SCALP** (total=774): execution:overextended=477, entry_quality=163, execution:trigger_not_confirmed=134
+- **MOVER_TREND_PULLBACK** (total=7479): execution:trigger_not_confirmed=3664, execution:overextended=2601, entry_quality=1214
+- **QUIET_COMPRESSION_BREAK** (total=1): execution:trigger_not_confirmed=1
+- **RANGE_FADE** (total=3391): setup_compat:regime_STRONG_TREND=1533, setup_compat:regime_WEAK_TREND=1044, execution:overextended=589, setup_compat:regime_VOLATILE_UNSUITABLE=158, setup_compat:regime_BREAKOUT_EXPANSION=42, context_edge=25
+- **TREND_PULLBACK_EMA** (total=669): setup_compat:regime_CLEAN_RANGE=330, setup_compat:regime_DIRTY_RANGE=229, entry_quality=78, setup_compat:regime_VOLATILE_UNSUITABLE=32
+- **VOLUME_SURGE_BREAKOUT** (total=11): execution:overextended=11
 
 ## Regime distribution
 | Regime | Count | % of cycles |
 |---|---:|---:|
-| RANGING | 112134 | 44.3% |
-| TRENDING_DOWN | 52035 | 20.6% |
-| TRENDING_UP | 50555 | 20.0% |
-| QUIET | 28771 | 11.4% |
-| VOLATILE | 9708 | 3.8% |
+| RANGING | 101439 | 43.7% |
+| TRENDING_UP | 50803 | 21.9% |
+| TRENDING_DOWN | 41438 | 17.8% |
+| QUIET | 31071 | 13.4% |
+| VOLATILE | 7626 | 3.3% |
 
 ## QUIET_SCALP_BLOCK gate
-- Total blocks in window: **87**
-- Average confidence gap to threshold: **11.57** (samples=87) — small gap means candidates are *close* to clearing the gate.
-- Top blocked symbols: ICNTUSDT=30, TRXUSDT=7, SOLUSDT=5, NEARUSDT=5, MEMEUSDT=4, TRUMPUSDT=4, 1000PEPEUSDT=4, AAVEUSDT=3, BNBUSDT=3, ATUSDT=3
+- Total blocks in window: **88**
+- Average confidence gap to threshold: **9.81** (samples=88) — small gap means candidates are *close* to clearing the gate.
+- Top blocked symbols: ENAUSDT=15, DOTUSDT=12, TRXUSDT=9, AVAXUSDT=9, HBARUSDT=6, AAVEUSDT=6, ADAUSDT=5, SUIUSDT=5, CAPUSDT=5, XLMUSDT=3
 
 ## Confidence gate decisions
 | Setup | Decision | Reason | Count |
 |---|---|---|---:|
-| BREAKDOWN_SHORT | kept | min_confidence_pass | 3 |
-| DIVERGENCE_CONTINUATION | filtered | min_confidence | 44 |
-| DIVERGENCE_CONTINUATION | filtered | quiet_scalp_min_confidence | 3 |
-| DIVERGENCE_CONTINUATION | kept | min_confidence_pass | 173 |
-| FAILED_AUCTION_RECLAIM | filtered | min_confidence | 179 |
-| FAILED_AUCTION_RECLAIM | filtered | quiet_scalp_min_confidence | 8 |
-| FAILED_AUCTION_RECLAIM | kept | min_confidence_pass | 102 |
-| FUNDING_EXTREME_SIGNAL | filtered | min_confidence | 35 |
+| BREAKDOWN_SHORT | kept | min_confidence_pass | 13 |
+| DIVERGENCE_CONTINUATION | filtered | min_confidence | 78 |
+| DIVERGENCE_CONTINUATION | filtered | quiet_scalp_min_confidence | 8 |
+| DIVERGENCE_CONTINUATION | kept | min_confidence_pass | 94 |
+| FAILED_AUCTION_RECLAIM | filtered | min_confidence | 115 |
+| FAILED_AUCTION_RECLAIM | filtered | quiet_scalp_min_confidence | 3 |
+| FAILED_AUCTION_RECLAIM | kept | min_confidence_pass | 77 |
+| FUNDING_EXTREME_SIGNAL | filtered | min_confidence | 73 |
 | FUNDING_EXTREME_SIGNAL | filtered | quiet_scalp_min_confidence | 1 |
-| FUNDING_EXTREME_SIGNAL | kept | min_confidence_pass | 1 |
-| LIQUIDITY_SWEEP_REVERSAL | filtered | min_confidence | 60 |
-| LIQUIDITY_SWEEP_REVERSAL | filtered | quiet_scalp_min_confidence | 11 |
-| LIQUIDITY_SWEEP_REVERSAL | kept | min_confidence_pass | 185 |
-| MA_CROSS_TREND_SHIFT | filtered | min_confidence | 2 |
+| FUNDING_EXTREME_SIGNAL | kept | min_confidence_pass | 2 |
+| LIQUIDITY_SWEEP_REVERSAL | filtered | min_confidence | 59 |
+| LIQUIDITY_SWEEP_REVERSAL | filtered | quiet_scalp_min_confidence | 2 |
+| LIQUIDITY_SWEEP_REVERSAL | kept | min_confidence_pass | 223 |
+| MA_CROSS_TREND_SHIFT | kept | min_confidence_pass | 4 |
 | MEAN_REVERT | kept | min_confidence_pass | 2 |
-| MOVER_AVWAP_SCALP | filtered | min_confidence | 165 |
-| MOVER_AVWAP_SCALP | filtered | execution_component_floor | 3 |
-| MOVER_AVWAP_SCALP | kept | min_confidence_pass | 257 |
-| MOVER_TREND_PULLBACK | filtered | min_confidence | 734 |
-| MOVER_TREND_PULLBACK | filtered | quiet_scalp_min_confidence | 45 |
-| MOVER_TREND_PULLBACK | kept | min_confidence_pass | 2575 |
-| POST_DISPLACEMENT_CONTINUATION | kept | min_confidence_pass | 5 |
-| QUIET_COMPRESSION_BREAK | filtered | min_confidence | 11 |
-| QUIET_COMPRESSION_BREAK | filtered | quiet_scalp_min_confidence | 8 |
-| QUIET_COMPRESSION_BREAK | kept | min_confidence_pass | 10 |
-| SR_FLIP_RETEST | filtered | min_confidence | 45 |
-| SR_FLIP_RETEST | filtered | quiet_scalp_min_confidence | 6 |
-| SR_FLIP_RETEST | kept | min_confidence_pass | 33 |
-| TREND_PULLBACK_EMA | filtered | min_confidence | 21 |
-| TREND_PULLBACK_EMA | filtered | quiet_scalp_min_confidence | 5 |
-| TREND_PULLBACK_EMA | kept | min_confidence_pass | 156 |
-| VOLUME_SURGE_BREAKOUT | filtered | min_confidence | 30 |
-| VOLUME_SURGE_BREAKOUT | kept | min_confidence_pass | 9 |
+| MOVER_AVWAP_SCALP | filtered | min_confidence | 185 |
+| MOVER_AVWAP_SCALP | filtered | quiet_scalp_min_confidence | 5 |
+| MOVER_AVWAP_SCALP | kept | min_confidence_pass | 324 |
+| MOVER_TREND_PULLBACK | filtered | min_confidence | 963 |
+| MOVER_TREND_PULLBACK | filtered | quiet_scalp_min_confidence | 30 |
+| MOVER_TREND_PULLBACK | kept | min_confidence_pass | 2588 |
+| QUIET_COMPRESSION_BREAK | filtered | min_confidence | 58 |
+| QUIET_COMPRESSION_BREAK | filtered | quiet_scalp_min_confidence | 28 |
+| QUIET_COMPRESSION_BREAK | kept | min_confidence_pass | 13 |
+| SR_FLIP_RETEST | filtered | min_confidence | 11 |
+| SR_FLIP_RETEST | filtered | quiet_scalp_min_confidence | 7 |
+| SR_FLIP_RETEST | kept | min_confidence_pass | 16 |
+| TREND_PULLBACK_EMA | filtered | min_confidence | 18 |
+| TREND_PULLBACK_EMA | filtered | quiet_scalp_min_confidence | 4 |
+| TREND_PULLBACK_EMA | kept | min_confidence_pass | 88 |
+| VOLUME_SURGE_BREAKOUT | filtered | min_confidence | 61 |
+| VOLUME_SURGE_BREAKOUT | kept | min_confidence_pass | 5 |
 
 ## Confidence component breakdown
 | Setup | Decision | Samples | Avg final | Avg threshold | Gap | Market | Execution | Risk | Thesis adj | Avg penalty |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| BREAKDOWN_SHORT | kept | 3 | 77.07 | 65.00 | -12.07 | 20.97 | 18.47 | 20.00 | 4.50 | 4.00 |
-| DIVERGENCE_CONTINUATION | filtered | 47 | 54.66 | 63.57 | 8.91 | 20.38 | 19.57 | 17.66 | 0.49 | 11.19 |
-| DIVERGENCE_CONTINUATION | kept | 173 | 70.34 | 65.00 | -5.34 | 19.56 | 19.63 | 18.39 | 1.06 | 0.29 |
-| FAILED_AUCTION_RECLAIM | filtered | 187 | 55.02 | 63.85 | 8.83 | 21.34 | 19.49 | 20.00 | 2.53 | 8.72 |
-| FAILED_AUCTION_RECLAIM | kept | 102 | 71.19 | 65.00 | -6.19 | 20.72 | 18.62 | 20.00 | 4.07 | 1.24 |
-| FUNDING_EXTREME_SIGNAL | filtered | 36 | 49.14 | 62.28 | 13.14 | 20.32 | 15.69 | 17.22 | 2.86 | 6.03 |
-| FUNDING_EXTREME_SIGNAL | kept | 1 | 73.30 | 65.00 | -8.30 | 21.10 | 14.00 | 17.40 | 7.00 | 0.00 |
-| LIQUIDITY_SWEEP_REVERSAL | filtered | 71 | 58.64 | 65.00 | 6.36 | 19.45 | 18.83 | 18.32 | 1.80 | 9.79 |
-| LIQUIDITY_SWEEP_REVERSAL | kept | 185 | 69.63 | 65.00 | -4.63 | 20.47 | 18.18 | 18.05 | 2.30 | 0.48 |
-| MA_CROSS_TREND_SHIFT | filtered | 2 | 47.75 | 61.00 | 13.25 | 21.60 | 19.05 | 15.80 | 0.00 | 18.40 |
-| MEAN_REVERT | kept | 2 | 71.20 | 65.00 | -6.20 | 20.25 | 15.60 | 15.00 | 0.00 | 0.00 |
-| MOVER_AVWAP_SCALP | filtered | 168 | 57.59 | 63.63 | 6.04 | 20.48 | 16.18 | 15.80 | 3.39 | 8.51 |
-| MOVER_AVWAP_SCALP | kept | 257 | 80.42 | 65.00 | -15.42 | 20.80 | 16.29 | 15.80 | 4.75 | 1.13 |
-| MOVER_TREND_PULLBACK | filtered | 779 | 55.63 | 64.77 | 9.14 | 20.22 | 18.82 | 15.80 | 3.72 | 9.35 |
-| MOVER_TREND_PULLBACK | kept | 2575 | 76.13 | 65.00 | -11.13 | 20.25 | 18.44 | 15.80 | 4.17 | 0.81 |
-| POST_DISPLACEMENT_CONTINUATION | kept | 5 | 81.30 | 65.00 | -16.30 | 21.20 | 20.00 | 16.80 | 5.10 | 6.00 |
-| QUIET_COMPRESSION_BREAK | filtered | 19 | 58.66 | 65.00 | 6.34 | 19.73 | 18.49 | 20.00 | 0.00 | 6.66 |
-| QUIET_COMPRESSION_BREAK | kept | 10 | 72.83 | 65.00 | -7.83 | 20.87 | 18.54 | 20.00 | 0.00 | 0.35 |
-| SR_FLIP_RETEST | filtered | 51 | 52.46 | 65.00 | 12.54 | 20.93 | 20.00 | 17.68 | 1.75 | 17.23 |
-| SR_FLIP_RETEST | kept | 33 | 73.18 | 65.00 | -8.18 | 21.22 | 20.00 | 15.80 | 2.45 | 0.74 |
-| TREND_PULLBACK_EMA | filtered | 26 | 61.22 | 64.54 | 3.32 | 19.74 | 19.68 | 18.19 | 4.50 | 14.49 |
-| TREND_PULLBACK_EMA | kept | 156 | 79.66 | 65.00 | -14.66 | 21.08 | 19.81 | 18.64 | 4.87 | -0.85 |
-| VOLUME_SURGE_BREAKOUT | filtered | 30 | 56.12 | 63.67 | 7.55 | 20.64 | 17.97 | 20.00 | 3.87 | 3.48 |
-| VOLUME_SURGE_BREAKOUT | kept | 9 | 71.92 | 65.00 | -6.92 | 20.40 | 17.92 | 20.00 | 4.72 | 5.04 |
+| BREAKDOWN_SHORT | kept | 13 | 77.75 | 65.00 | -12.75 | 20.82 | 18.49 | 20.00 | 4.58 | 1.38 |
+| DIVERGENCE_CONTINUATION | filtered | 86 | 52.43 | 63.91 | 11.48 | 20.43 | 19.80 | 17.31 | 1.99 | 15.30 |
+| DIVERGENCE_CONTINUATION | kept | 94 | 68.39 | 65.00 | -3.39 | 19.95 | 19.65 | 17.71 | 1.43 | 3.54 |
+| FAILED_AUCTION_RECLAIM | filtered | 118 | 54.94 | 63.10 | 8.16 | 21.62 | 19.22 | 20.00 | 2.30 | 6.48 |
+| FAILED_AUCTION_RECLAIM | kept | 77 | 70.51 | 65.00 | -5.51 | 20.99 | 19.17 | 20.00 | 3.11 | 0.87 |
+| FUNDING_EXTREME_SIGNAL | filtered | 74 | 45.24 | 63.69 | 18.45 | 20.73 | 14.56 | 16.71 | 3.54 | 16.76 |
+| FUNDING_EXTREME_SIGNAL | kept | 2 | 66.15 | 65.00 | -1.15 | 20.90 | 14.00 | 17.00 | 3.00 | 0.00 |
+| LIQUIDITY_SWEEP_REVERSAL | filtered | 61 | 59.27 | 65.00 | 5.73 | 20.17 | 19.00 | 17.61 | 1.43 | 10.94 |
+| LIQUIDITY_SWEEP_REVERSAL | kept | 223 | 68.80 | 65.00 | -3.80 | 21.44 | 18.93 | 17.72 | 2.48 | 0.49 |
+| MA_CROSS_TREND_SHIFT | kept | 4 | 67.90 | 65.00 | -2.90 | 20.73 | 20.00 | 15.80 | 0.00 | 1.52 |
+| MEAN_REVERT | kept | 2 | 68.35 | 65.00 | -3.35 | 22.55 | 14.30 | 15.95 | 0.00 | 0.00 |
+| MOVER_AVWAP_SCALP | filtered | 190 | 59.34 | 64.08 | 4.74 | 20.22 | 16.19 | 15.80 | 3.48 | 11.62 |
+| MOVER_AVWAP_SCALP | kept | 324 | 79.55 | 65.00 | -14.55 | 20.31 | 16.90 | 15.80 | 4.36 | 2.49 |
+| MOVER_TREND_PULLBACK | filtered | 993 | 56.51 | 64.20 | 7.69 | 20.50 | 18.60 | 15.80 | 4.10 | 12.95 |
+| MOVER_TREND_PULLBACK | kept | 2588 | 76.88 | 65.00 | -11.88 | 20.61 | 18.60 | 15.80 | 4.31 | 1.15 |
+| QUIET_COMPRESSION_BREAK | filtered | 86 | 49.46 | 64.44 | 14.98 | 21.02 | 18.63 | 20.00 | 0.00 | 8.16 |
+| QUIET_COMPRESSION_BREAK | kept | 13 | 74.28 | 65.00 | -9.28 | 20.82 | 19.12 | 20.00 | 0.00 | 2.70 |
+| SR_FLIP_RETEST | filtered | 18 | 56.89 | 65.00 | 8.11 | 20.13 | 20.00 | 17.19 | 1.58 | 9.56 |
+| SR_FLIP_RETEST | kept | 16 | 70.33 | 65.00 | -5.33 | 20.73 | 20.00 | 16.56 | 1.88 | 1.95 |
+| TREND_PULLBACK_EMA | filtered | 22 | 62.83 | 64.45 | 1.62 | 19.39 | 19.80 | 18.25 | 4.50 | 14.41 |
+| TREND_PULLBACK_EMA | kept | 88 | 76.55 | 65.00 | -11.55 | 20.83 | 19.79 | 17.90 | 4.88 | 0.33 |
+| VOLUME_SURGE_BREAKOUT | filtered | 61 | 56.63 | 62.66 | 6.03 | 20.24 | 17.55 | 20.00 | 4.55 | 12.57 |
+| VOLUME_SURGE_BREAKOUT | kept | 5 | 74.64 | 65.00 | -9.64 | 19.96 | 17.94 | 20.00 | 4.70 | 3.56 |
 
 ## Scoring engine breakdown (per-dimension contribution)
 _These are the actual ``SignalScoringEngine`` dimensions whose sum reconstructs ``final`` (before the 100-cap).  Surfacing this answers the question the legacy ``components(market/execution/risk/thesis_adj)`` table couldn't: which scoring dimension is dragging a path under threshold._
 | Setup | Decision | Samples | Avg final | SMC | Regime | Volume | Indicators | Patterns | MTF | Thesis adj |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| BREAKDOWN_SHORT | kept | 3 | 77.07 | 19.67 | 16.67 | 14.00 | 13.00 | 5.00 | 8.23 | 4.50 |
-| DIVERGENCE_CONTINUATION | filtered | 47 | 54.66 | 22.28 | 13.96 | 5.49 | 12.96 | 5.77 | 8.41 | 0.49 |
-| DIVERGENCE_CONTINUATION | kept | 173 | 70.34 | 22.60 | 17.65 | 4.08 | 12.21 | 5.18 | 8.83 | 1.06 |
-| FAILED_AUCTION_RECLAIM | filtered | 187 | 55.02 | 20.85 | 16.87 | 4.83 | 12.99 | 6.68 | 4.37 | 2.53 |
-| FAILED_AUCTION_RECLAIM | kept | 102 | 71.19 | 22.33 | 17.37 | 3.97 | 12.72 | 6.24 | 6.04 | 4.07 |
-| FUNDING_EXTREME_SIGNAL | filtered | 36 | 49.14 | 24.33 | 12.72 | 5.17 | 13.14 | 7.79 | 4.16 | 2.86 |
-| FUNDING_EXTREME_SIGNAL | kept | 1 | 73.30 | 25.00 | 8.00 | 6.00 | 9.00 | 10.00 | 8.30 | 7.00 |
-| LIQUIDITY_SWEEP_REVERSAL | filtered | 71 | 58.64 | 20.69 | 15.46 | 6.38 | 12.32 | 5.90 | 5.86 | 1.80 |
-| LIQUIDITY_SWEEP_REVERSAL | kept | 185 | 69.63 | 23.64 | 14.39 | 4.72 | 12.83 | 5.88 | 6.36 | 2.30 |
-| MA_CROSS_TREND_SHIFT | filtered | 2 | 47.75 | 25.00 | 14.00 | 3.00 | 17.00 | 5.00 | 9.65 | 0.00 |
-| MEAN_REVERT | kept | 2 | 71.20 | 25.00 | 18.00 | 6.00 | 11.50 | 5.00 | 5.70 | 0.00 |
-| MOVER_AVWAP_SCALP | filtered | 168 | 57.59 | 18.06 | 18.00 | 11.57 | 13.98 | 6.65 | 4.99 | 3.39 |
-| MOVER_AVWAP_SCALP | kept | 257 | 80.42 | 20.77 | 18.00 | 10.87 | 13.47 | 6.73 | 8.34 | 4.75 |
-| MOVER_TREND_PULLBACK | filtered | 779 | 55.63 | 17.90 | 18.02 | 7.80 | 12.07 | 6.15 | 8.72 | 3.72 |
-| MOVER_TREND_PULLBACK | kept | 2575 | 76.13 | 18.89 | 18.03 | 7.78 | 13.12 | 6.26 | 8.93 | 4.17 |
-| POST_DISPLACEMENT_CONTINUATION | kept | 5 | 81.30 | 20.20 | 18.00 | 15.00 | 14.00 | 5.00 | 10.00 | 5.10 |
-| QUIET_COMPRESSION_BREAK | filtered | 19 | 58.66 | 17.00 | 15.68 | 13.74 | 14.00 | 7.82 | 5.76 | 0.00 |
-| QUIET_COMPRESSION_BREAK | kept | 10 | 72.83 | 17.80 | 16.00 | 11.40 | 14.30 | 6.15 | 8.48 | 0.00 |
-| SR_FLIP_RETEST | filtered | 51 | 52.46 | 20.14 | 16.82 | 4.76 | 14.12 | 5.18 | 6.94 | 1.75 |
-| SR_FLIP_RETEST | kept | 33 | 73.18 | 23.30 | 18.00 | 4.00 | 13.27 | 5.36 | 8.35 | 2.45 |
-| TREND_PULLBACK_EMA | filtered | 26 | 61.22 | 19.77 | 18.23 | 8.02 | 14.35 | 5.19 | 9.11 | 4.50 |
-| TREND_PULLBACK_EMA | kept | 156 | 79.66 | 19.40 | 18.00 | 7.74 | 14.33 | 6.87 | 9.25 | 4.87 |
-| VOLUME_SURGE_BREAKOUT | filtered | 30 | 56.12 | 19.93 | 16.53 | 12.70 | 13.70 | 5.00 | 2.87 | 3.87 |
-| VOLUME_SURGE_BREAKOUT | kept | 9 | 71.92 | 20.56 | 16.22 | 13.00 | 14.33 | 5.33 | 7.81 | 4.72 |
+| BREAKDOWN_SHORT | kept | 13 | 77.75 | 18.23 | 17.38 | 12.69 | 11.85 | 5.00 | 9.41 | 4.58 |
+| DIVERGENCE_CONTINUATION | filtered | 86 | 52.43 | 22.58 | 13.23 | 5.27 | 12.38 | 5.01 | 8.66 | 1.99 |
+| DIVERGENCE_CONTINUATION | kept | 94 | 68.39 | 23.30 | 15.34 | 5.52 | 13.01 | 5.70 | 8.64 | 1.43 |
+| FAILED_AUCTION_RECLAIM | filtered | 118 | 54.94 | 20.05 | 16.98 | 4.81 | 12.76 | 7.40 | 3.86 | 2.30 |
+| FAILED_AUCTION_RECLAIM | kept | 77 | 70.51 | 22.40 | 16.39 | 4.75 | 13.73 | 6.13 | 5.45 | 3.11 |
+| FUNDING_EXTREME_SIGNAL | filtered | 74 | 45.24 | 24.78 | 8.41 | 4.95 | 12.14 | 7.71 | 5.95 | 3.54 |
+| FUNDING_EXTREME_SIGNAL | kept | 2 | 66.15 | 17.00 | 13.00 | 9.00 | 10.50 | 7.00 | 6.65 | 3.00 |
+| LIQUIDITY_SWEEP_REVERSAL | filtered | 61 | 59.27 | 23.13 | 15.05 | 5.80 | 12.56 | 6.28 | 5.97 | 1.43 |
+| LIQUIDITY_SWEEP_REVERSAL | kept | 223 | 68.80 | 23.52 | 14.47 | 4.59 | 12.52 | 5.74 | 5.99 | 2.48 |
+| MA_CROSS_TREND_SHIFT | kept | 4 | 67.90 | 21.00 | 14.00 | 4.50 | 14.75 | 7.62 | 8.30 | 0.00 |
+| MEAN_REVERT | kept | 2 | 68.35 | 17.00 | 16.00 | 12.00 | 13.00 | 5.00 | 5.35 | 0.00 |
+| MOVER_AVWAP_SCALP | filtered | 190 | 59.34 | 19.44 | 18.00 | 12.31 | 14.12 | 6.04 | 4.91 | 3.48 |
+| MOVER_AVWAP_SCALP | kept | 324 | 79.55 | 20.28 | 18.00 | 11.44 | 13.56 | 6.68 | 8.56 | 4.36 |
+| MOVER_TREND_PULLBACK | filtered | 993 | 56.51 | 17.88 | 18.02 | 7.86 | 12.31 | 6.47 | 8.97 | 4.10 |
+| MOVER_TREND_PULLBACK | kept | 2588 | 76.88 | 19.48 | 18.03 | 7.78 | 12.74 | 6.84 | 9.11 | 4.31 |
+| QUIET_COMPRESSION_BREAK | filtered | 86 | 49.46 | 17.93 | 15.30 | 11.86 | 14.00 | 6.84 | 4.42 | 0.00 |
+| QUIET_COMPRESSION_BREAK | kept | 13 | 74.28 | 19.46 | 17.08 | 11.77 | 14.46 | 6.54 | 8.17 | 0.00 |
+| SR_FLIP_RETEST | filtered | 18 | 56.89 | 20.11 | 14.11 | 3.67 | 12.83 | 5.00 | 9.11 | 1.58 |
+| SR_FLIP_RETEST | kept | 16 | 70.33 | 21.00 | 17.38 | 5.25 | 13.38 | 5.22 | 8.36 | 1.88 |
+| TREND_PULLBACK_EMA | filtered | 22 | 62.83 | 19.55 | 18.27 | 8.11 | 14.00 | 5.59 | 9.26 | 4.50 |
+| TREND_PULLBACK_EMA | kept | 88 | 76.55 | 18.32 | 18.00 | 7.53 | 14.14 | 6.96 | 9.13 | 4.88 |
+| VOLUME_SURGE_BREAKOUT | filtered | 61 | 56.63 | 21.07 | 16.07 | 12.15 | 11.93 | 5.00 | 6.08 | 4.55 |
+| VOLUME_SURGE_BREAKOUT | kept | 5 | 74.64 | 20.20 | 14.80 | 12.60 | 14.60 | 5.60 | 8.74 | 4.70 |
 
 ## Soft-penalty per-type breakdown
 _Average per-type contribution to the aggregate ``gate`` penalty.  When one column dominates a setup's filtered row, that gate is the bottleneck — investigate its trigger conditions before tuning the overall threshold.  Sums to the aggregate ``gate`` penalty shown in the 'Confidence component breakdown' table above (modulo rounding).  VWAP = VWAP overextension; KZ = kill zone / session filter; OI = open-interest flip; SPOOF = order-book spoofing; VOL_DIV = volume-CVD divergence; CLUSTER = symbol cluster suppression; BTC_DIR = BTC 1H+4H counter-direction soft penalty (OWNER_BRIEF §2.1)._
 | Setup | Decision | Samples | Avg final | VWAP | KZ | OI | Spoof | Vol_Div | Cluster | BTC_Dir | Sym_Dir | Sum |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| BREAKDOWN_SHORT | kept | 3 | 77.07 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 2.00 | **2.00** |
-| DIVERGENCE_CONTINUATION | filtered | 47 | 54.66 | 0.00 | 0.00 | 1.77 | 0.00 | 0.00 | 0.26 | 0.00 | 0.00 | **2.03** |
-| DIVERGENCE_CONTINUATION | kept | 173 | 70.34 | 0.00 | 0.00 | 0.03 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | **0.03** |
-| FAILED_AUCTION_RECLAIM | filtered | 187 | 55.02 | 0.00 | 0.00 | 0.24 | 0.00 | 0.90 | 0.00 | 0.00 | 0.00 | **1.14** |
-| FAILED_AUCTION_RECLAIM | kept | 102 | 71.19 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | **0.00** |
-| FUNDING_EXTREME_SIGNAL | filtered | 36 | 49.14 | 0.00 | 0.00 | 2.44 | 0.00 | 0.33 | 0.00 | 0.00 | 0.00 | **2.77** |
-| FUNDING_EXTREME_SIGNAL | kept | 1 | 73.30 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | **0.00** |
-| LIQUIDITY_SWEEP_REVERSAL | filtered | 71 | 58.64 | 0.00 | 0.00 | 1.58 | 0.00 | 2.33 | 0.08 | 0.00 | 0.00 | **3.99** |
-| LIQUIDITY_SWEEP_REVERSAL | kept | 185 | 69.63 | 0.00 | 0.00 | 0.00 | 0.00 | 0.06 | 0.00 | 0.00 | 0.00 | **0.06** |
-| MA_CROSS_TREND_SHIFT | filtered | 2 | 47.75 | 0.00 | 0.00 | 8.40 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | **8.40** |
-| MEAN_REVERT | kept | 2 | 71.20 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | **0.00** |
-| MOVER_AVWAP_SCALP | filtered | 168 | 57.59 | 0.36 | 0.00 | 0.20 | 0.00 | 3.93 | 0.00 | 0.00 | 1.86 | **6.35** |
-| MOVER_AVWAP_SCALP | kept | 257 | 80.42 | 0.00 | 0.00 | 0.56 | 0.00 | 0.17 | 0.00 | 0.00 | 0.11 | **0.84** |
-| MOVER_TREND_PULLBACK | filtered | 779 | 55.63 | 0.00 | 0.00 | 3.63 | 0.00 | 0.81 | 0.00 | 0.00 | 0.02 | **4.46** |
-| MOVER_TREND_PULLBACK | kept | 2575 | 76.13 | 0.00 | 0.00 | 0.27 | 0.00 | 0.05 | 0.00 | 0.00 | 0.00 | **0.32** |
-| POST_DISPLACEMENT_CONTINUATION | kept | 5 | 81.30 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | **0.00** |
-| QUIET_COMPRESSION_BREAK | filtered | 19 | 58.66 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 3.98 | **3.98** |
-| QUIET_COMPRESSION_BREAK | kept | 10 | 72.83 | 0.00 | 0.00 | 0.00 | 0.00 | 0.43 | 0.00 | 0.00 | 0.00 | **0.43** |
-| SR_FLIP_RETEST | filtered | 51 | 52.46 | 0.00 | 0.00 | 0.00 | 0.00 | 4.42 | 0.00 | 0.00 | 0.00 | **4.42** |
-| SR_FLIP_RETEST | kept | 33 | 73.18 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | **0.00** |
-| TREND_PULLBACK_EMA | filtered | 26 | 61.22 | 0.00 | 0.00 | 3.05 | 0.00 | 4.98 | 0.00 | 0.00 | 0.00 | **8.03** |
-| TREND_PULLBACK_EMA | kept | 156 | 79.66 | 0.00 | 0.00 | 0.05 | 0.00 | 0.08 | 0.00 | 0.00 | 0.00 | **0.13** |
-| VOLUME_SURGE_BREAKOUT | filtered | 30 | 56.12 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 1.08 | **1.08** |
-| VOLUME_SURGE_BREAKOUT | kept | 9 | 71.92 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.80 | **0.80** |
+| BREAKDOWN_SHORT | kept | 13 | 77.75 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.46 | **0.46** |
+| DIVERGENCE_CONTINUATION | filtered | 86 | 52.43 | 0.00 | 0.00 | 1.82 | 0.00 | 0.14 | 0.00 | 0.00 | 0.00 | **1.96** |
+| DIVERGENCE_CONTINUATION | kept | 94 | 68.39 | 0.00 | 0.00 | 0.10 | 0.00 | 0.13 | 0.00 | 0.00 | 0.00 | **0.23** |
+| FAILED_AUCTION_RECLAIM | filtered | 118 | 54.94 | 0.00 | 0.00 | 0.04 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | **0.04** |
+| FAILED_AUCTION_RECLAIM | kept | 77 | 70.51 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | **0.00** |
+| FUNDING_EXTREME_SIGNAL | filtered | 74 | 45.24 | 0.00 | 0.00 | 4.49 | 0.00 | 0.16 | 0.00 | 0.00 | 0.00 | **4.65** |
+| FUNDING_EXTREME_SIGNAL | kept | 2 | 66.15 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | **0.00** |
+| LIQUIDITY_SWEEP_REVERSAL | filtered | 61 | 59.27 | 0.00 | 0.00 | 3.67 | 0.00 | 3.15 | 0.00 | 0.00 | 0.00 | **6.82** |
+| LIQUIDITY_SWEEP_REVERSAL | kept | 223 | 68.80 | 0.00 | 0.00 | 0.07 | 0.00 | 0.11 | 0.00 | 0.00 | 0.00 | **0.18** |
+| MA_CROSS_TREND_SHIFT | kept | 4 | 67.90 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | **0.00** |
+| MEAN_REVERT | kept | 2 | 68.35 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | **0.00** |
+| MOVER_AVWAP_SCALP | filtered | 190 | 59.34 | 0.87 | 0.00 | 0.13 | 0.00 | 6.11 | 0.00 | 0.00 | 1.62 | **8.73** |
+| MOVER_AVWAP_SCALP | kept | 324 | 79.55 | 0.00 | 0.00 | 0.94 | 0.00 | 0.28 | 0.00 | 0.00 | 0.02 | **1.24** |
+| MOVER_TREND_PULLBACK | filtered | 993 | 56.51 | 0.75 | 0.00 | 3.55 | 0.00 | 0.97 | 0.07 | 0.00 | 0.01 | **5.35** |
+| MOVER_TREND_PULLBACK | kept | 2588 | 76.88 | 0.01 | 0.00 | 0.38 | 0.00 | 0.10 | 0.00 | 0.00 | 0.00 | **0.49** |
+| QUIET_COMPRESSION_BREAK | filtered | 86 | 49.46 | 0.00 | 0.00 | 0.00 | 0.00 | 0.10 | 0.00 | 0.00 | 4.88 | **4.98** |
+| QUIET_COMPRESSION_BREAK | kept | 13 | 74.28 | 0.00 | 0.00 | 0.00 | 0.00 | 0.33 | 0.00 | 0.00 | 0.83 | **1.16** |
+| SR_FLIP_RETEST | filtered | 18 | 56.89 | 0.00 | 0.00 | 0.00 | 0.00 | 1.20 | 0.00 | 0.00 | 0.00 | **1.20** |
+| SR_FLIP_RETEST | kept | 16 | 70.33 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | **0.00** |
+| TREND_PULLBACK_EMA | filtered | 22 | 62.83 | 0.00 | 0.00 | 2.95 | 0.00 | 5.89 | 0.00 | 0.00 | 0.00 | **8.84** |
+| TREND_PULLBACK_EMA | kept | 88 | 76.55 | 0.00 | 0.00 | 0.35 | 0.00 | 0.55 | 0.00 | 0.00 | 0.00 | **0.90** |
+| VOLUME_SURGE_BREAKOUT | filtered | 61 | 56.63 | 0.00 | 0.00 | 3.34 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | **3.34** |
+| VOLUME_SURGE_BREAKOUT | kept | 5 | 74.64 | 0.00 | 0.00 | 1.60 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | **1.60** |
 
 ## Invalidation Quality Audit
 _Each trade-monitor kill is classified after a 30-min window: **PROTECTIVE** (price moved further against position by >0.3R — kill saved money), **PREMATURE** (price would have hit TP1 — kill destroyed value), **NEUTRAL** (price stayed within ±0.3R), **INSUFFICIENT_DATA** (no usable post-kill OHLC).  This is the only honest answer to 'is invalidation net-helping or net-hurting?'_
@@ -233,30 +232,30 @@ _Every post-scoring gate-suppressed candidate is stamped with its full geometry 
 _Every strategy — live evaluators AND shadow-only units — measured per market context (session/phase/volatility/rotation) on real data.  Sources: **emitted** = realised trades, **suppressed** = gate-blocked counterfactuals, **shadow** = shadow-only units.  Edge is Wilson-lower-bounded expectancy in R — thin cells cannot fake a positive edge.  This matrix is what the allocator routes on._
 _**`suppressed` here means POST-SCORING suppressions only.** `suppression_audit.feeds_edge_matrix` returns False for every pre-scoring reject — `setup_compat:*` and `execution:*` fire ahead of the scoring engine and would swamp the matrix with a differently-measured population (~38k/window against ~4.5k) that Layer C's emission floor reads LIVE.  Those candidates are measured **in the dark lane instead** (`/signals/dark-live`), and the two populations are therefore **disjoint** — every dark row carries a `setup_compat:*` or `execution:*` gate, and none of them can appear here.  A path can read positive on this table and negative in the dark feed with no contradiction, because they are not measuring the same candidates.  Stated on the surface rather than in a docstring because reading one as a check on the other is a mistake this repo has now made (2026-08-04)._
 _**Every cell is a 50-outcome ring** (`STRATEGY_EDGE_WINDOW`), so `n` is `min(seen, 50)` and `seen` is the denominator: a saturated cell is a rolling most-recent-50 window while a sparse cell beside it is all-time.  `sampled` counts cells that have evicted at least once._
-- Outcomes recorded: **232123 held of 1276448 seen** across 21 strategies; 5252 cells past the sample floor; **2957 cells have evicted** (saturated rings — their stats describe the most recent 50 only)
+- Outcomes recorded: **232785 held of 1283466 seen** across 21 strategies; 5267 cells past the sample floor; **2969 cells have evicted** (saturated rings — their stats describe the most recent 50 only)
 
 | Strategy | n | emit/supp/shadow | Win% | Avg R | Best context (edge) | Worst context (edge) |
 |---|---:|---|---:|---:|---|---|
-| MOVER_TREND_PULLBACK | 51812 | 705/51107/0 | 46% | -0.13 | LONDON/MARKUP/NORMAL/BTC_FALLING/MAJOR (+1.14R) | NY/QUIET/EXPANDED/BTC_FALLING/MAJOR (-1.26R) |
-| MOVER_AVWAP_SCALP | 29227 | 249/28978/0 | 44% | -0.18 | OFF_HOURS/MARKUP/EXPANDED/BTC_NEUTRAL/MIDCAP (+1.23R) | NY/MARKDOWN/NORMAL/BTC_RISING (-1.34R) |
-| DIVERGENCE_CONTINUATION | 19398 | 323/19075/0 | 47% | -0.11 | OVERLAP/MARKDOWN/CASCADE/BTC_FALLING/MIDCAP (+1.51R) | LONDON/MARKUP/EXPANDED/BTC_FALLING/ALTCOIN (-1.19R) |
-| FAILED_AUCTION_RECLAIM | 18448 | 436/18012/0 | 39% | -0.24 | OVERLAP/MARKDOWN/NORMAL/BTC_NEUTRAL (+1.67R) | NY/MARKUP/EXPANDED/BTC_RISING/ALTCOIN (-1.21R) |
-| TREND_PULLBACK_EMA | 17053 | 114/16939/0 | 41% | -0.25 | NY/MARKUP/NORMAL/BTC_NEUTRAL/MAJOR (+2.01R) | NY/ACCUMULATION/EXPANDED/BTC_FALLING/MAJOR (-1.35R) |
-| LIQUIDITY_SWEEP_REVERSAL | 16116 | 261/15855/0 | 42% | -0.32 | NY/MARKUP/COMPRESSED/BTC_FALLING (+1.91R) | OFF_HOURS/DISTRIBUTION/EXPANDED/BTC_FALLING/MIDCAP (-1.81R) |
-| QUIET_COMPRESSION_BREAK | 10954 | 675/10279/0 | 47% | -0.09 | NY/RANGE/NORMAL/BTC_FALLING/ALTCOIN (+1.19R) | ASIA/RANGE/NORMAL/BTC_RISING/MAJOR (-1.09R) |
-| SR_FLIP_RETEST | 9191 | 47/9144/0 | 48% | -0.27 | NY/VOLATILE_EXPANSION/CASCADE/BTC_NEUTRAL/ALTCOIN (+1.59R) | OFF_HOURS/MARKUP/COMPRESSED/BTC_NEUTRAL (-1.30R) |
-| SHADOW_MEAN_REVERT | 9053 | 0/0/9053 | 41% | -0.13 | OVERLAP/MARKDOWN/CASCADE/BTC_FALLING (+0.89R) | OVERLAP/QUIET/EXPANDED/BTC_RISING (-0.89R) |
-| SHADOW_RANGE_FADE | 8740 | 0/0/8740 | 35% | -0.15 | ASIA/MARKUP/COMPRESSED/BTC_RISING (+0.44R) | LONDON/QUIET/EXPANDED/BTC_RISING (-1.13R) |
-| SHADOW_FUNDING_FADE | 8600 | 0/0/8600 | 35% | -0.39 | OVERLAP/MARKDOWN/COMPRESSED/BTC_RISING (+0.10R) | OFF_HOURS/QUIET/COMPRESSED/BTC_FALLING (-0.93R) |
-| MEAN_REVERT | 7024 | 101/6923/0 | 39% | -0.29 | OVERLAP/ACCUMULATION/EXPANDED/BTC_NEUTRAL/MIDCAP (+1.45R) | ASIA/QUIET/NORMAL/BTC_NEUTRAL (-1.35R) |
-| FUNDING_EXTREME_SIGNAL | 6258 | 12/6246/0 | 32% | -0.43 | ASIA/VOLATILE_EXPANSION/NORMAL/BTC_NEUTRAL/MIDCAP (+1.12R) | LONDON/MARKDOWN/COMPRESSED/BTC_RISING/MIDCAP (-1.42R) |
+| MOVER_TREND_PULLBACK | 51856 | 707/51149/0 | 46% | -0.13 | LONDON/MARKUP/NORMAL/BTC_FALLING/MAJOR (+1.14R) | NY/QUIET/EXPANDED/BTC_FALLING/MAJOR (-1.24R) |
+| MOVER_AVWAP_SCALP | 29294 | 251/29043/0 | 44% | -0.17 | OFF_HOURS/MARKUP/EXPANDED/BTC_NEUTRAL/MIDCAP (+1.23R) | NY/MARKDOWN/NORMAL/BTC_RISING (-1.34R) |
+| DIVERGENCE_CONTINUATION | 19452 | 323/19129/0 | 47% | -0.11 | OVERLAP/MARKDOWN/CASCADE/BTC_FALLING/MIDCAP (+1.51R) | LONDON/MARKUP/EXPANDED/BTC_FALLING/ALTCOIN (-1.19R) |
+| FAILED_AUCTION_RECLAIM | 18469 | 444/18025/0 | 39% | -0.24 | OVERLAP/MARKDOWN/NORMAL/BTC_NEUTRAL (+1.67R) | NY/MARKUP/EXPANDED/BTC_RISING/ALTCOIN (-1.21R) |
+| TREND_PULLBACK_EMA | 17087 | 116/16971/0 | 41% | -0.25 | NY/MARKUP/NORMAL/BTC_NEUTRAL/MAJOR (+2.01R) | NY/ACCUMULATION/EXPANDED/BTC_FALLING/MAJOR (-1.35R) |
+| LIQUIDITY_SWEEP_REVERSAL | 16225 | 268/15957/0 | 43% | -0.31 | NY/MARKUP/COMPRESSED/BTC_FALLING (+1.91R) | OFF_HOURS/DISTRIBUTION/EXPANDED/BTC_FALLING/MIDCAP (-1.81R) |
+| QUIET_COMPRESSION_BREAK | 10981 | 677/10304/0 | 48% | -0.09 | NY/RANGE/NORMAL/BTC_FALLING/ALTCOIN (+1.19R) | ASIA/RANGE/NORMAL/BTC_RISING/MAJOR (-1.09R) |
+| SR_FLIP_RETEST | 9217 | 49/9168/0 | 48% | -0.27 | NY/VOLATILE_EXPANSION/CASCADE/BTC_NEUTRAL/ALTCOIN (+1.59R) | OFF_HOURS/MARKUP/COMPRESSED/BTC_NEUTRAL (-1.30R) |
+| SHADOW_MEAN_REVERT | 9071 | 0/0/9071 | 41% | -0.14 | OVERLAP/MARKDOWN/CASCADE/BTC_FALLING (+0.64R) | OVERLAP/QUIET/EXPANDED/BTC_RISING (-0.89R) |
+| SHADOW_RANGE_FADE | 8770 | 0/0/8770 | 35% | -0.15 | ASIA/MARKUP/COMPRESSED/BTC_RISING (+0.44R) | LONDON/QUIET/EXPANDED/BTC_RISING (-1.13R) |
+| SHADOW_FUNDING_FADE | 8640 | 0/0/8640 | 35% | -0.39 | OVERLAP/MARKDOWN/COMPRESSED/BTC_RISING (+0.10R) | OFF_HOURS/QUIET/COMPRESSED/BTC_FALLING (-0.93R) |
+| MEAN_REVERT | 7030 | 105/6925/0 | 39% | -0.29 | OVERLAP/ACCUMULATION/EXPANDED/BTC_NEUTRAL/MIDCAP (+1.45R) | ASIA/QUIET/NORMAL/BTC_NEUTRAL (-1.35R) |
+| FUNDING_EXTREME_SIGNAL | 6337 | 12/6325/0 | 32% | -0.42 | ASIA/VOLATILE_EXPANSION/NORMAL/BTC_NEUTRAL/MIDCAP (+1.12R) | LONDON/MARKDOWN/COMPRESSED/BTC_RISING/MIDCAP (-1.42R) |
 | WHALE_MOMENTUM | 5787 | 8/5779/0 | 46% | -0.27 | NY/RANGE/EXPANDED/BTC_FALLING (+0.94R) | NY/MARKDOWN/EXPANDED/BTC_FALLING (-1.23R) |
-| VOLUME_SURGE_BREAKOUT | 5628 | 0/5628/0 | 34% | -0.23 | LONDON/VOLATILE_EXPANSION/COMPRESSED/BTC_NEUTRAL (+2.46R) | OVERLAP/MARKUP/CASCADE/BTC_NEUTRAL/MIDCAP (-1.19R) |
-| RANGE_FADE | 3956 | 6/3950/0 | 47% | +0.11 | OFF_HOURS/QUIET/NORMAL/BTC_FALLING (+3.08R) | LONDON/QUIET/COMPRESSED/BTC_NEUTRAL/ALTCOIN (-1.69R) |
-| SHADOW_CASCADE_REVERSAL | 2214 | 0/0/2214 | 50% | -0.11 | OFF_HOURS/MARKDOWN/CASCADE/BTC_FALLING (+0.16R) | LONDON/RANGE/NORMAL/BTC_FALLING (-0.83R) |
-| BREAKDOWN_SHORT | 1438 | 160/1278/0 | 35% | -0.28 | ASIA/MARKDOWN/NORMAL/BTC_NEUTRAL/MIDCAP (+1.00R) | OFF_HOURS/MARKDOWN/COMPRESSED/BTC_NEUTRAL (-1.14R) |
+| VOLUME_SURGE_BREAKOUT | 5679 | 0/5679/0 | 34% | -0.24 | LONDON/VOLATILE_EXPANSION/COMPRESSED/BTC_NEUTRAL (+2.46R) | OVERLAP/MARKUP/CASCADE/BTC_NEUTRAL/MIDCAP (-1.19R) |
+| RANGE_FADE | 3976 | 6/3970/0 | 47% | +0.11 | OFF_HOURS/QUIET/NORMAL/BTC_FALLING (+3.08R) | LONDON/QUIET/COMPRESSED/BTC_NEUTRAL/ALTCOIN (-1.69R) |
+| SHADOW_CASCADE_REVERSAL | 2224 | 0/0/2224 | 50% | -0.11 | OFF_HOURS/MARKDOWN/CASCADE/BTC_FALLING (+0.16R) | LONDON/RANGE/NORMAL/BTC_FALLING (-0.83R) |
+| BREAKDOWN_SHORT | 1460 | 164/1296/0 | 36% | -0.27 | ASIA/MARKDOWN/NORMAL/BTC_NEUTRAL/MIDCAP (+0.95R) | OFF_HOURS/MARKDOWN/COMPRESSED/BTC_NEUTRAL (-1.14R) |
 | LIQUIDATION_REVERSAL | 634 | 0/634/0 | 32% | -0.36 | OFF_HOURS/DISTRIBUTION/EXPANDED/BTC_NEUTRAL (+2.71R) | OVERLAP/MARKDOWN/CASCADE/BTC_FALLING (-1.38R) |
-| MA_CROSS_TREND_SHIFT | 352 | 60/292/0 | 44% | -0.20 | — | — |
+| MA_CROSS_TREND_SHIFT | 356 | 60/296/0 | 45% | -0.19 | — | — |
 | POST_DISPLACEMENT_CONTINUATION | 240 | 18/222/0 | 56% | +0.23 | NY/MARKDOWN/NORMAL/BTC_NEUTRAL (+0.91R) | ASIA/MARKUP/EXPANDED/BTC_RISING/ALTCOIN (-0.36R) |
 
 - **Strongest cells**: `RANGE_FADE @ OFF_HOURS/QUIET/NORMAL/BTC_FALLING` +3.08R (n=37, STRONG); `RANGE_FADE @ OFF_HOURS/QUIET/NORMAL/BTC_FALLING/ALTCOIN` +3.08R (n=37, STRONG); `RANGE_FADE @ ASIA/QUIET/NORMAL/BTC_FALLING/ALTCOIN` +3.00R (n=32, STRONG)
@@ -267,53 +266,53 @@ _Every post-scoring candidate (emitted AND suppressed) is stamped as a counterfa
 
 | Strategy | n fixed | Win%/R fixed | n ATR | Win%/R ATR | ΔR (ATR−fixed) | Leader |
 |---|---:|---|---:|---|---:|---|
-| FUNDING_EXTREME_SIGNAL | 707 | 30% / -0.49R | 707 | 52% / -0.09R | +0.40 | **ATR** |
+| FUNDING_EXTREME_SIGNAL | 727 | 31% / -0.48R | 727 | 52% / -0.09R | +0.39 | **ATR** |
 | LIQUIDATION_REVERSAL | 47 | 23% / -0.68R | 47 | 43% / -0.41R | +0.28 | **ATR** |
-| TREND_PULLBACK_EMA | 1908 | 40% / -0.34R | 1908 | 52% / -0.07R | +0.26 | **ATR** |
-| LIQUIDITY_SWEEP_REVERSAL | 2871 | 47% / -0.30R | 2871 | 59% / -0.09R | +0.21 | **ATR** |
+| TREND_PULLBACK_EMA | 1921 | 40% / -0.34R | 1921 | 52% / -0.07R | +0.26 | **ATR** |
+| LIQUIDITY_SWEEP_REVERSAL | 2900 | 46% / -0.30R | 2900 | 58% / -0.10R | +0.20 | **ATR** |
 | POST_DISPLACEMENT_CONTINUATION | 38 | 71% / +0.23R | 38 | 71% / +0.07R | -0.15 | **FIXED** |
-| VOLUME_SURGE_BREAKOUT | 346 | 36% / -0.18R | 346 | 47% / -0.03R | +0.15 | **ATR** |
-| SR_FLIP_RETEST | 1139 | 48% / -0.26R | 1139 | 53% / -0.12R | +0.14 | **ATR** |
-| MA_CROSS_TREND_SHIFT | 112 | 48% / -0.11R | 112 | 54% / +0.00R | +0.11 | **ATR** |
+| VOLUME_SURGE_BREAKOUT | 353 | 36% / -0.17R | 353 | 47% / -0.03R | +0.14 | **ATR** |
+| SR_FLIP_RETEST | 1152 | 48% / -0.26R | 1152 | 53% / -0.12R | +0.13 | **ATR** |
 | WHALE_MOMENTUM | 716 | 48% / -0.27R | 716 | 51% / -0.16R | +0.11 | **ATR** |
-| BREAKDOWN_SHORT | 134 | 43% / -0.12R | 134 | 48% / -0.01R | +0.11 | **ATR** |
-| MOVER_AVWAP_SCALP | 3623 | 48% / -0.13R | 3623 | 54% / -0.03R | +0.10 | **ATR** |
-| MOVER_TREND_PULLBACK | 10226 | 50% / -0.10R | 10226 | 55% / -0.01R | +0.09 | **ATR** |
-| FAILED_AUCTION_RECLAIM | 2295 | 42% / -0.20R | 2295 | 44% / -0.13R | +0.07 | **ATR** |
-| RANGE_FADE | 237 | 42% / -0.02R | 237 | 49% / +0.05R | +0.07 | **ATR** |
-| DIVERGENCE_CONTINUATION | 2815 | 48% / -0.11R | 2815 | 53% / -0.05R | +0.06 | **ATR** |
-| QUIET_COMPRESSION_BREAK | 2042 | 49% / -0.08R | 2042 | 49% / -0.07R | +0.00 | **ATR** |
-| MEAN_REVERT | 664 | 45% / -0.18R | 664 | 44% / -0.18R | +0.00 | **ATR** |
+| MA_CROSS_TREND_SHIFT | 113 | 49% / -0.10R | 113 | 54% / +0.01R | +0.11 | **ATR** |
+| BREAKDOWN_SHORT | 135 | 43% / -0.12R | 135 | 47% / -0.02R | +0.11 | **ATR** |
+| MOVER_AVWAP_SCALP | 3642 | 48% / -0.13R | 3642 | 54% / -0.03R | +0.10 | **ATR** |
+| MOVER_TREND_PULLBACK | 10252 | 50% / -0.10R | 10252 | 55% / -0.01R | +0.09 | **ATR** |
+| RANGE_FADE | 240 | 42% / -0.02R | 240 | 49% / +0.04R | +0.07 | **ATR** |
+| FAILED_AUCTION_RECLAIM | 2309 | 42% / -0.20R | 2309 | 44% / -0.13R | +0.07 | **ATR** |
+| DIVERGENCE_CONTINUATION | 2842 | 48% / -0.11R | 2842 | 53% / -0.05R | +0.06 | **ATR** |
+| QUIET_COMPRESSION_BREAK | 2054 | 49% / -0.08R | 2054 | 49% / -0.07R | +0.00 | **ATR** |
+| MEAN_REVERT | 667 | 45% / -0.18R | 667 | 44% / -0.18R | +0.00 | **ATR** |
 
 ## Recipe & rescue shadow arms (@TUNED / @DSV2 / @GOV)
 _Dark-first evidence rows for pending live flips: **@TUNED** = tuned recipes for measured losers incl. the MOVER_TREND_PULLBACK perfect-entry study (limit at the pulled-back fast MA, fill-aware — a retest that never comes scores 0R, never a fantasy win); **@DSV2** = dispatch-staleness V2 rescues (V1 blocked, geometry-aware V2 would pass; entry re-anchored at dispatch-time price); **@GOV** = STRONG-cell overrides of the two audited-negative gates.  Compare each arm's avg R against its base strategy row in the edge matrix above; a MEASURED arm sustaining positive net R is the sign-off evidence for its flag (`dispatch_staleness_v2_live` / `context_emission_gate_override_live`)._
 
 | Strategy | Arm | n | Win% | Avg R | Cells | Status |
 |---|---|---:|---:|---:|---:|---|
-| MOVER_TREND_PULLBACK | @TUNED | 13215 | 29% | -0.17R | 315 | MEASURED |
-| MOVER_AVWAP_SCALP | @TUNED | 3623 | 52% | -0.02R | 256 | MEASURED |
-| VOLUME_SURGE_BREAKOUT | @TUNED | 222 | 46% | -0.04R | 94 | MEASURED |
+| MOVER_TREND_PULLBACK | @TUNED | 13233 | 28% | -0.17R | 315 | MEASURED |
+| MOVER_AVWAP_SCALP | @TUNED | 3642 | 52% | -0.02R | 256 | MEASURED |
+| VOLUME_SURGE_BREAKOUT | @TUNED | 224 | 46% | -0.04R | 94 | MEASURED |
 
 ## SAR exit A/B (live geometry vs a trailing 15m Parabolic SAR)
 _The 102,496-entry exit-method bake-off ranked SAR-on-15m the only profitable trailing exit (PF 1.60 vs SuperTrend 0.93 / ATR 0.72).  A backtest verdict is not a promotion, so every post-scoring candidate now stamps a pair — **@SARBASE** (the live evaluator geometry) and **@SAREXIT** (the same entry exited by the trail) — forward-measured over the SAME 192-bar (48h) window and divided by the same live stop distance, so the comparison carries no hold-time confound.  Observe-only and default-OFF; adopting a SAR exit stays a separate dark-first, owner-signed change._
 
 | Strategy | n live | Win%/R live | n SAR | Win%/R SAR | ΔR (SAR−live) | Leader |
 |---|---:|---|---:|---|---:|---|
-| TREND_PULLBACK_EMA | 17 | 6% / -1.07R | 2430 | 34% / -0.16R | +0.91 | **SAR** |
-| LIQUIDITY_SWEEP_REVERSAL | 58 | 7% / -1.01R | 3314 | 41% / -0.12R | +0.89 | **SAR** |
-| MOVER_AVWAP_SCALP | 33 | 9% / -0.84R | 4303 | 37% / -0.15R | +0.69 | **SAR** |
-| MOVER_TREND_PULLBACK | 223 | 24% / -0.53R | 12336 | 38% / -0.01R | +0.52 | **SAR** |
-| DIVERGENCE_CONTINUATION | 15 | 40% / -0.28R | 3209 | 36% / -0.11R | +0.17 | **SAR** |
+| TREND_PULLBACK_EMA | 17 | 6% / -1.07R | 2449 | 34% / -0.15R | +0.91 | **SAR** |
+| LIQUIDITY_SWEEP_REVERSAL | 58 | 7% / -1.01R | 3348 | 41% / -0.12R | +0.89 | **SAR** |
+| MOVER_AVWAP_SCALP | 33 | 9% / -0.84R | 4325 | 37% / -0.15R | +0.69 | **SAR** |
+| MOVER_TREND_PULLBACK | 223 | 24% / -0.53R | 12355 | 38% / -0.02R | +0.51 | **SAR** |
+| DIVERGENCE_CONTINUATION | 15 | 40% / -0.28R | 3226 | 36% / -0.11R | +0.17 | **SAR** |
 | WHALE_MOMENTUM | 0 | 0% / +0.00R | 245 | 33% / -0.34R | — | **MEASURING** |
-| QUIET_COMPRESSION_BREAK | 7 | 43% / +0.08R | 1976 | 37% / -0.13R | — | **MEASURING** |
-| FAILED_AUCTION_RECLAIM | 12 | 25% / -0.40R | 1962 | 32% / -0.27R | — | **MEASURING** |
-| VOLUME_SURGE_BREAKOUT | 4 | 0% / -1.13R | 521 | 33% / -0.12R | — | **MEASURING** |
-| FUNDING_EXTREME_SIGNAL | 11 | 9% / -0.95R | 848 | 32% / -0.33R | — | **MEASURING** |
-| MEAN_REVERT | 10 | 20% / -0.57R | 546 | 47% / -0.10R | — | **MEASURING** |
-| BREAKDOWN_SHORT | 0 | 0% / +0.00R | 213 | 43% / +0.08R | — | **MEASURING** |
-| RANGE_FADE | 0 | 0% / +0.00R | 174 | 44% / -0.01R | — | **MEASURING** |
-| SR_FLIP_RETEST | 5 | 0% / -1.25R | 969 | 36% / -0.25R | — | **MEASURING** |
-| MA_CROSS_TREND_SHIFT | 1 | 0% / -1.29R | 171 | 32% / +0.15R | — | **MEASURING** |
+| QUIET_COMPRESSION_BREAK | 7 | 43% / +0.08R | 1981 | 37% / -0.13R | — | **MEASURING** |
+| FAILED_AUCTION_RECLAIM | 12 | 25% / -0.40R | 1979 | 33% / -0.25R | — | **MEASURING** |
+| VOLUME_SURGE_BREAKOUT | 4 | 0% / -1.13R | 527 | 33% / -0.13R | — | **MEASURING** |
+| FUNDING_EXTREME_SIGNAL | 11 | 9% / -0.95R | 865 | 32% / -0.34R | — | **MEASURING** |
+| MEAN_REVERT | 10 | 20% / -0.57R | 549 | 47% / -0.11R | — | **MEASURING** |
+| BREAKDOWN_SHORT | 0 | 0% / +0.00R | 217 | 43% / +0.07R | — | **MEASURING** |
+| RANGE_FADE | 0 | 0% / +0.00R | 180 | 42% / -0.03R | — | **MEASURING** |
+| SR_FLIP_RETEST | 5 | 0% / -1.25R | 978 | 36% / -0.25R | — | **MEASURING** |
+| MA_CROSS_TREND_SHIFT | 1 | 0% / -1.29R | 173 | 32% / +0.15R | — | **MEASURING** |
 | LIQUIDATION_REVERSAL | 0 | 0% / +0.00R | 62 | 34% / -0.64R | — | **MEASURING** |
 | POST_DISPLACEMENT_CONTINUATION | 0 | 0% / +0.00R | 61 | 51% / +0.29R | — | **MEASURING** |
 
@@ -323,86 +322,85 @@ _The per-gate table above pools every setup into one row, so it cannot answer th
 
 ## Feature Liveness & Fail-Open Telemetry
 _Every measurement pipeline's output rate is compared against its upstream driver each 5-min audit cycle (the systemic answer to the 2026-07-14 eight-features-dead-silently incident).  Sustained violations and growing fail-open exception counters page via the monitor's INVARIANT_WARN path — this section is the same manifest, rendered for the session-start read._
-- Probes: 64 · alerting: **3** · boot grace active: False
-- **ALERT** `edge_reconciliation` — BREAKDOWN_SHORT realized−counterfactual=+0.79R (bound 0.3) (streak 160/6) (sustained 160 cycles)
-- **ALERT** `range_fade_emission` — 1644 detections since last emission (emitted_total=0) — and the POST-SCORING blocked candidates measure +0.11R over n=3950, so that gating is COSTING us. Check gate rejections — but confirm the output is actually being stopped post-scoring before loosening anything: pre-scoring rejects are a different, disjoint population measured in the dark lane. (streak 144/6) (sustained 144 cycles)
-- **ALERT** `tuned_variants` — 111 non-stamps — atr_arm_uncomputable=111 (seen=2985 stamped=599 skipped=2275) (streak 127/6) (sustained 127 cycles)
+- Probes: 64 · alerting: **2** · boot grace active: False
+- **ALERT** `edge_reconciliation` — BREAKDOWN_SHORT realized−counterfactual=+0.79R (bound 0.3) (streak 112/6) (sustained 112 cycles)
+- **ALERT** `tuned_variants` — 90 non-stamps — atr_arm_uncomputable=90 (seen=2476 stamped=468 skipped=1918) (streak 101/6) (sustained 101 cycles)
 
 | Feature | Status | Detail | Streak |
 |---|---|---|---:|
-| aggtrade_feed | ok | 41 fed / 0 quiet / 0 never delivered of 41 subscribed; 18701757 accepted, 0 rejected | 0 |
+| aggtrade_feed | ok | 41 fed / 0 quiet / 0 never delivered of 41 subscribed; 27971973 accepted, 0 rejected | 0 |
 | ai_governor_blind | ok | blind 0% of last 50 | 0 |
-| ai_governor_live_arms | ok | 32 arms current, none stalled; covering 2083/2083 signals (100%) | 0 |
+| ai_governor_live_arms | ok | 26 arms current, none stalled; covering 2078/2078 signals (100%) | 0 |
 | ai_governor_verdicts | ok | output +0 / upstream +0 | 0 |
-| analyst_plan_cadence | ok | analyst idle 136h (treated as stopped, not missed) | 0 |
-| atr_trail_live_arms | ok | 65 arms current, none stalled; covering 1085/1085 signals (100%) | 0 |
-| auto_dispatch | ok | 56 signals fanned out to keyed users and none reached the order path — but every skip is a user setting, not a fault: venue:coindcx=56. No user is on live on this (Binance) order path. | 0 |
-| binance_ip_weight | ok | peak 188/2400 over the last 5 minutes | 0 |
-| btc_reference | ok | BTC ref 43915.40 | 0 |
-| candle_coverage | ok | 85/85 symbols with ≥20 15m candles, 85/85 updated within 45m [fresh=85; 73 Tier-1 futures + 12 promoted movers monitored] | 0 |
-| candle_series_integrity | ok | merge dropped 431 dup bars, 0 undedupable; ws 0 out-of-order, 179 in-place; SAR refused 0 series | 0 |
+| analyst_plan_cadence | ok | analyst idle 154h (treated as stopped, not missed) | 0 |
+| atr_trail_live_arms | ok | 50 arms current, none stalled; covering 1076/1076 signals (100%) | 0 |
+| auto_dispatch | ok | 39 signals fanned out to keyed users and none reached the order path — but every skip is a user setting, not a fault: venue:coindcx=39. No user is on live on this (Binance) order path. | 0 |
+| binance_ip_weight | ok | peak 138/2400 over the last 5 minutes | 0 |
+| btc_reference | ok | BTC ref 45030.00 | 0 |
+| candle_coverage | ok | 80/80 symbols with ≥20 15m candles, 80/80 updated within 45m [fresh=80; 73 Tier-1 futures + 7 promoted movers monitored] | 0 |
+| candle_series_integrity | ok | merge dropped 1379 dup bars, 0 undedupable; ws 0 out-of-order, 302 in-place; SAR refused 0 series | 0 |
 | close_accounting | ok | no unrecorded closes | 0 |
 | cohort_edge_gate | ok | 68 cohorts, 37 holding stale-only evidence, expiry=14d, macro_dirs=['DECLINE', 'RECOVERY'] | 0 |
 | coindcx_positions | ok | no unprotected or unseen CoinDCX positions | 0 |
-| context_emission_policy | ok | output +58 / upstream +16 | 0 |
-| dark_atr_trail_arms | ok | no open arms; covering 1446/1465 signals (99%) | 0 |
-| dark_promotion_rules | ok | 1 rule(s) armed, 11 promoted today, nothing refused | 0 |
-| dark_resolution | violating | 14 of 126 open dark rows are not being advanced (worst: TOWNSUSDT 0 missed cycles, no fresh bars) — their outcomes on the ops page describe bars that stopped arriving (streak 64/120) | 64 |
-| dark_sar_arms | ok | no open arms; covering 1442/1461 signals (99%) | 0 |
-| depth_feed | ok | 41/41 books fresh (stale 0, never 0, thin 0); 6628331 msgs, 0 rejected | 0 |
+| context_emission_policy | ok | output +60 / upstream +18 | 0 |
+| dark_atr_trail_arms | ok | no open arms; covering 1362/1381 signals (99%) | 0 |
+| dark_promotion_rules | ok | 1 rule(s) armed, nothing promoted and nothing refused — no candidate has reached the decision yet | 0 |
+| dark_resolution | violating | 7 of 135 open dark rows are not being advanced (worst: 币安人生USDT 0 missed cycles, no fresh bars) — their outcomes on the ops page describe bars that stopped arriving (streak 75/120) | 75 |
+| dark_sar_arms | ok | no open arms; covering 1355/1374 signals (99%) | 0 |
+| depth_feed | ok | 41/41 books fresh (stale 0, never 0, thin 0); 7790656 msgs, 0 rejected | 0 |
 | deriv_recorder | ok | hour recorded, 73 rows | 0 |
-| edge_reconciliation | violating | BREAKDOWN_SHORT realized−counterfactual=+0.79R (bound 0.3) (streak 160/6) | 160 |
-| emission_controller | ok | last cycle 2s ago; live_overrides=14 | 0 |
+| edge_reconciliation | violating | BREAKDOWN_SHORT realized−counterfactual=+0.79R (bound 0.3) (streak 112/6) | 112 |
+| emission_controller | ok | last cycle 4s ago; live_overrides=14 | 0 |
 | emission_controller_routability | ok | enforcing; dead_overrides=0 wasted_promotions=0 pruned=0 | 0 |
-| entry_feature_inputs | ok | 6000 stamps (MEAN_REVERT=633, MOVER_AVWAP_SCALP=537, MOVER_TREND_PULLBACK=4193, RANGE_FADE=409, TREND_PULLBACK_EMA=228), no declared feature wholly absent; set aside 3 undeclared (extension_pct,funding_rate,stack_sep_pct); 2 absent on every stamp for an ordinary reason — no previous leg (RANGE_FADE.campaign_prev_age_h,RANGE_FADE.campaign_prev_won) | 0 |
-| entry_quality_effective | ok | 4304 evaluated, 1490 suppressed, 1965 shadow-rejected; live rules: profile_reject,session_quality,mover_stack_15m,cvd_aligned | 0 |
+| entry_feature_inputs | ok | 6000 stamps (MEAN_REVERT=329, MOVER_AVWAP_SCALP=268, MOVER_TREND_PULLBACK=4482, RANGE_FADE=710, TREND_PULLBACK_EMA=211), no declared feature wholly absent; set aside 3 undeclared (extension_pct,funding_rate,stack_sep_pct); 4 absent on every stamp for an ordinary reason — no previous leg (RANGE_FADE.campaign_prev_age_h,RANGE_FADE.campaign_prev_won,TREND_PULLBACK_EMA.campaign_prev_age_h,TREND_PULLBACK_EMA.campaign_prev_won) | 0 |
+| entry_quality_effective | violating | entry-quality gate is over its blast-radius cap (70/200 recent decisions rejected, cap 0.35) — suppression is held back and the rule reads as passing. Window spent by: session_quality=68, profile_reject=2. Held back in this window: session_quality=124, profile_reject=6. Live rules: profile_reject,session_quality,mover_stack_15m,cvd_aligned (streak 4/6) | 4 |
 | firestore_read_budget | ok | 1,307 reads/day of 50,000 [engine 1,307, signing 0]; top site runtime_tunables.doc at 286/day (engine) | 0 |
-| footprint_bars | ok | 4920 sealed bars over 41 symbols; 1718 incomplete, 0 shape-capped | 0 |
-| gate_override_shadow | ok | output +0 / upstream +0 | 0 |
-| geometry_ab | ok | output +7 / upstream +377 | 0 |
+| footprint_bars | ok | 4920 sealed bars over 41 symbols; 1880 incomplete, 0 shape-capped | 0 |
+| gate_override_shadow | ok | counter reset | 0 |
+| geometry_ab | ok | output +17 / upstream +203 | 0 |
 | htf_candles | ok | BTCUSDT 1d/1w current | 0 |
-| indicator_cache_key | ok | 62496 frozen value(s) avoided; 263186 hit(s) on buckets at the 1000-bar cap; 0 undatable (0 of them at the cap) | 0 |
+| indicator_cache_key | ok | 27604 frozen value(s) avoided; 94401 hit(s) on buckets at the 1000-bar cap; 0 undatable (0 of them at the cap) | 0 |
 | market_context | ok | publishing with ATR percentile | 0 |
-| mean_revert_emission | ok | fully gated, and correctly: MEAN_REVERT POST-SCORING counterfactuals measure -0.29R over n=6923 — emitting them would lose money (pre-scoring rejects are measured in the dark lane, not here) | 0 |
-| mean_revert_path | ok | output +43 / upstream +377 | 0 |
-| mover_admission_metadata | ok | 968 symbols known, 259 marked TRADIFI_PERPETUAL | 0 |
-| mover_retention | ok | 12 held, 11 with scan counts, 12 with an activity reading (enforcing) | 0 |
+| mean_revert_emission | ok | fully gated, and correctly: MEAN_REVERT POST-SCORING counterfactuals measure -0.29R over n=6925 — emitting them would lose money (pre-scoring rejects are measured in the dark lane, not here) | 0 |
+| mean_revert_path | ok | output +4 / upstream +203 | 0 |
+| mover_admission_metadata | ok | 973 symbols known, 264 marked TRADIFI_PERPETUAL | 0 |
+| mover_retention | ok | 7 held, 7 with scan counts, 7 with an activity reading (enforcing) | 0 |
 | paper_dispatch | ok | opened=0 of 0 considered, skipped=0 over 0 fan-out(s) to a paper roster (0 with no paper users); reasons: none recorded | 0 |
 | pending_close | ok | 0 close(s) pending retry; outcomes since boot: {'closed': 0, 'already_flat': 0, 'failed': 0} | 0 |
-| position_lock_integrity | ok | 7 locked / 7 active symbol(s) | 0 |
-| prescoring_audit | ok | 8 pre-scoring gates measured, 2351 rows held, 4420562 evicted (sampled: execution:trigger_not_confirmed 309/1540327, execution:overextended 310/1340253, setup_compat:regime_STRONG_TREND 309/787038) | 0 |
-| price_action_lane | ok | 254199 evaluated, 658 emitted; layer1 658 stamped / 0 blind; cooldown=39762, delta_opposed=23696, no_footprint=104050, no_opposing_target=95, no_sweep=65737, rr_below_floor=20201 | 0 |
-| promoted_pair_integrity | ok | 12/12 promoted pairs present in universe | 0 |
-| range_fade_emission | violating | 1644 detections since last emission (emitted_total=0) — and the POST-SCORING blocked candidates measure +0.11R over n=3950, so that gating is COSTING us. Check gate rejections — but confirm the output is actually being stopped post-scoring before loosening anything: pre-scoring rejects are a different, disjoint population measured in the dark lane. (streak 144/6) | 144 |
-| range_fade_path | ok | output +38 / upstream +377 | 0 |
-| sar_alignment_crosscheck | ok | 455/11369 disagreed (4.0%) | 0 |
-| sar_exit_shadow | ok | output +12 / upstream +377 | 0 |
-| sar_hold_arm | ok | 1826 held arms settled, 174 unscored, 64 still walking (56 awaiting the second arm) | 0 |
-| sar_ledger_candles | ok | 4/74 unfetchable (5%); top cause: gap or duplicate bar in the 15m window; symbols: ASTERUSDT, CFXUSDT, VTHOUSDT | 0 |
-| sar_live_arms | ok | 64 arms current, none stalled; covering 1084/1084 signals (100%) | 0 |
-| sar_refresh_budget | ok | 7 refreshed, none turned away | 0 |
-| sar_resolution_progress | ok | 6 resolved, 64 still mid-window | 0 |
-| scan_cycle | ok | last 148.54s, worst 233.88s over 2967 lifetime cycles; lifetime 282 over 60s, 60 over 120s (plus 1/0 during boot warm-up, not counted); recent 2/1 warn/kill breaches in 20/20 cycles; heartbeat age 25.23s; 8 executor workers | 0 |
-| setup_tf_resolver | ok | 93129 resolutions, 0 would move off 5m, 0 unmapped, correction LIVE | 0 |
-| shadow_units | ok | last shadow stamp 2m ago | 0 |
-| snapshot_writer | ok | last cycle 31s ago (38.61s to run, worst 177.14s), 1143 overrun(s) of 3253 cycles, TTL 900s; slowest desk=24.57s, engine_state=21.39s, signals=1.8s | 0 |
-| stale_tf_scoring | ok | no new known-stale timeframe reached scoring (lifetime scored=569, gate reads=0, withheld=569) | 0 |
-| staleness_v2_shadow | ok | output +0 / upstream +0 | 0 |
-| strategy_edge | ok | output +129 / upstream +377 | 0 |
-| structural_snap | ok | 5999/5999 measured, 43 blind, 0 levels moved (refusals: redetect_cooldown=422) | 0 |
-| structural_veto_lane | ok | 1014 stamped; 0 with no readable level book, 29 with clear air ahead, 740 would-reject, 0 enforced | 0 |
-| suppression_audit | ok | output +377 / upstream +16 | 0 |
-| tuned_variants | violating | 111 non-stamps — atr_arm_uncomputable=111 (seen=2985 stamped=599 skipped=2275) (streak 127/6) | 127 |
-| unlock_shorts | ok | 18 open, 44 scheduled, calendar 9.0h old | 0 |
+| position_lock_integrity | ok | 6 locked / 6 active symbol(s) | 0 |
+| prescoring_audit | ok | 8 pre-scoring gates measured, 2326 rows held, 4433963 evicted (sampled: execution:trigger_not_confirmed 301/1544215, execution:overextended 301/1344218, setup_compat:regime_STRONG_TREND 301/790133) | 0 |
+| price_action_lane | ok | 162817 evaluated, 437 emitted; layer1 437 stamped / 0 blind; cooldown=24222, delta_opposed=16790, no_footprint=64594, no_opposing_target=234, no_sweep=41625, rr_below_floor=14915 | 0 |
+| promoted_pair_integrity | ok | 7/7 promoted pairs present in universe | 0 |
+| range_fade_emission | violating | 155 detections since last emission (emitted_total=0) — and the POST-SCORING blocked candidates measure +0.11R over n=3970, so that gating is COSTING us. Check gate rejections — but confirm the output is actually being stopped post-scoring before loosening anything: pre-scoring rejects are a different, disjoint population measured in the dark lane. (streak 3/6) | 3 |
+| range_fade_path | ok | output +35 / upstream +203 | 0 |
+| sar_alignment_crosscheck | ok | 358/7182 disagreed (5.0%) | 0 |
+| sar_exit_shadow | ok | output +8 / upstream +203 | 0 |
+| sar_hold_arm | ok | 1804 held arms settled, 197 unscored, 49 still walking (39 awaiting the second arm) | 0 |
+| sar_ledger_candles | ok | 33/131 unfetchable (25%); top cause: gap or duplicate bar in the 15m window; symbols: ADAUSDT, BNBUSDT, BTCUSDT, CFXUSDT, INJUSDT +2 more | 0 |
+| sar_live_arms | ok | 50 arms current, none stalled; covering 1075/1075 signals (100%) | 0 |
+| sar_refresh_budget | ok | 3 refreshed, none turned away | 0 |
+| sar_resolution_progress | ok | 8 resolved, 90 still mid-window | 0 |
+| scan_cycle | ok | last 79.58s, worst 286.0s over 1961 lifetime cycles; lifetime 220 over 60s, 81 over 120s (plus 1/1 during boot warm-up, not counted); recent 2/1 warn/kill breaches in 20/20 cycles; heartbeat age 5.21s; 8 executor workers | 0 |
+| setup_tf_resolver | ok | 68258 resolutions, 0 would move off 5m, 0 unmapped, correction LIVE | 0 |
+| shadow_units | ok | last shadow stamp 5m ago | 0 |
+| snapshot_writer | ok | last cycle 58s ago (56.39s to run, worst 186.71s), 799 overrun(s) of 2098 cycles, TTL 900s; slowest router_delivery=20.75s, desk=12.67s, positions_diag=11.93s | 0 |
+| stale_tf_scoring | ok | no new known-stale timeframe reached scoring (lifetime scored=0, gate reads=0, withheld=0) | 0 |
+| staleness_v2_shadow | ok | counter reset | 0 |
+| strategy_edge | ok | output +51 / upstream +203 | 0 |
+| structural_snap | ok | 6000/6000 measured, 40 blind, 0 levels moved (refusals: redetect_cooldown=519) | 0 |
+| structural_veto_lane | ok | 931 stamped; 0 with no readable level book, 11 with clear air ahead, 685 would-reject, 0 enforced | 0 |
+| suppression_audit | ok | output +203 / upstream +18 | 0 |
+| tuned_variants | violating | 90 non-stamps — atr_arm_uncomputable=90 (seen=2476 stamped=468 skipped=1918) (streak 101/6) | 101 |
+| unlock_shorts | ok | 17 open, 44 scheduled, calendar 7.5h old | 0 |
 - Fail-open exception counters: none recorded 🎉
 
 ## Log parse diagnostics
 _If a section above is empty but the matching diagnostic count is also 0, the engine isn't emitting that log line in the window (cadence/retention) rather than the parser being broken._
-- Total log lines in window: `1336148`
-- `Path funnel` emissions: `30`
-- `Regime distribution` emissions: `30`
-- `QUIET_SCALP_BLOCK` events: `87`
-- `confidence_gate` events: `4927`
+- Total log lines in window: `1223849`
+- `Path funnel` emissions: `27`
+- `Regime distribution` emissions: `27`
+- `QUIET_SCALP_BLOCK` events: `88`
+- `confidence_gate` events: `5158`
 - `free_channel_post` events: `0`
 - `pre_tp_fire` events: `0`
 
@@ -412,97 +410,101 @@ _Each row is a pre-TP fire — signal moved favourably by the resolved threshold
 
 ## WebSocket outage stats
 _Drop → restored durations and REST-fallback activations parsed from engine logs.  Each reconnect emits a `ws_reconnect_duration_ms` marker; each REST-fallback start emits `ws_rest_fallback_activated`. The 180s grace column shows how many reconnects exceeded ``WS_REST_FALLBACK_ALERT_GRACE_SEC`` (i.e. fired an admin alert) — if `exceeds_grace` >> 0 we should bump the grace, shard further, or both._
-- Total reconnects in window: **31**
-- Total REST-fallback activations: **6**
+- Total reconnects in window: **10**
+- Total REST-fallback activations: **1**
 
 | Label | Reconnects | p50 (ms) | p95 (ms) | Max (ms) | Exceeds 180s grace |
 |---|---:|---:|---:|---:|---:|
-| futures | 6 | 39227 | 63906 | 78465 | 0 |
-| futures_aggtrade | 8 | 13152 | 43194 | 167622 | 0 |
-| futures_depth | 10 | 20312 | 34115 | 52715 | 0 |
-| futures_liq | 5 | 8524 | 11643 | 11858 | 0 |
-| futures_mover | 2 | 33910 | 33910 | 39603 | 0 |
+| futures | 1 | 10701 | 10701 | 10701 | 0 |
+| futures_aggtrade | 6 | 9082 | 38929 | 40260 | 0 |
+| futures_liq | 3 | 4152 | 4152 | 10060 | 0 |
 
 | Label | REST-fallback activations |
 |---|---:|
-| futures | 6 |
+| futures | 1 |
 
 ## Free-channel post attribution
 _Counts every successful post to the free subscriber channel by source.  Verifies the Phase-5 close-storytelling, Phase-2a BTC big-move, Phase-2b regime-shift, and Phase-1 macro-alert pipelines are firing in production.  Zero counts on a freshly-shipped instrumentation rollout are the expected baseline._
 - _no free-channel posts in this window_
 
 ## Dependency readiness
-- cvd: presence[present=184702] state[populated=184702] buckets[few=16, many=184208, some=478] sources[none] quality[none]
-- funding_rate: presence[absent=27124, present=157578] state[empty=27124, populated=157578] buckets[few=157578, none=27124] sources[none] quality[none]
-- liquidation_clusters: presence[absent=107756, present=76946] state[empty=107756, populated=76946] buckets[few=64056, none=107756, some=12890] sources[none] quality[none]
-- oi_snapshot: presence[absent=26556, present=158146] state[empty=26556, populated=158146] buckets[few=158, many=157349, none=26556, some=639] sources[none] quality[none]
-- order_book: presence[absent=73122, present=111580] state[populated=111580, unavailable=73122] buckets[few=111580, none=73122] sources[book_ticker=111580, unavailable=73122] quality[none=73122, top_of_book_only=111580]
-- orderblocks: presence[absent=184702] state[empty=184702] buckets[none=184702] sources[measured_dark=184702] quality[none]
-- recent_ticks: presence[present=184702] state[populated=184702] buckets[many=184702] sources[none] quality[none]
+- cvd: presence[present=173604] state[populated=173604] buckets[many=173297, some=307] sources[none] quality[none]
+- funding_rate: presence[absent=22061, present=151543] state[empty=22061, populated=151543] buckets[few=151543, none=22061] sources[none] quality[none]
+- liquidation_clusters: presence[absent=97055, present=76549] state[empty=97055, populated=76549] buckets[few=63720, none=97055, some=12829] sources[none] quality[none]
+- oi_snapshot: presence[absent=20424, present=153180] state[empty=20424, populated=153180] buckets[few=296, many=151198, none=20424, some=1686] sources[none] quality[none]
+- order_book: presence[absent=74393, present=99211] state[populated=99211, unavailable=74393] buckets[few=99211, none=74393] sources[book_ticker=99211, unavailable=74393] quality[none=74393, top_of_book_only=99211]
+- orderblocks: presence[absent=173604] state[empty=173604] buckets[none=173604] sources[measured_dark=173604] quality[none]
+- recent_ticks: presence[present=173604] state[populated=173604] buckets[many=173604] sources[none] quality[none]
 
 ## Lifecycle truth summary
-- Median create→dispatch: `4.355172872543335` sec
-- Median create→first breach: `5403.450422048569` sec
-- Median create→terminal: `5403.450443029404` sec
-- Median first breach→terminal: `7.200241088867188e-05` sec
-- Fast-failure buckets: `{"under_120s": {"count": 0, "pct": 0.0}, "under_180s": {"count": 0, "pct": 0.0}, "under_30s": {"count": 0, "pct": 0.0}, "under_60s": {"count": 0, "pct": 0.0}}`
-- ~3 minute terminal-close behavior: `{"count": 0, "pct": 0.0}`
+- Median create→dispatch: `7.440341949462891` sec
+- Median create→first breach: `4221.043823003769` sec
+- Median create→terminal: `4221.043884038925` sec
+- Median first breach→terminal: `7.295608520507812e-05` sec
+- Fast-failure buckets: `{"under_120s": {"count": 1, "pct": 1.4}, "under_180s": {"count": 3, "pct": 4.3}, "under_30s": {"count": 0, "pct": 0.0}, "under_60s": {"count": 0, "pct": 0.0}}`
+- ~3 minute terminal-close behavior: `{"count": 1, "pct": 1.4}`
 
 ## Stop geometry — designed vs shipped
 _The evaluator authors a structural stop (for the mover paths: beyond the mid/slow MA plus an ATR buffer — where the thesis is dead).  Three stages then move it before it reaches the wire: ``build_risk_plan`` **replaces** stop and TP ladder with generic 5m structure geometry (1.3 / 2.3 / 3.4 R) **unless the setup is in ``STRUCTURAL_SLTP_PROTECTED_SETUPS`` — the two mover paths are not**; ``predictive_ai.adjust_tp_sl`` scales the distance by a model multiplier unless the setup is in ``_PREDICTIVE_SLTP_BYPASS_SETUPS``; and ``_apply_noise_floor_stop`` widens it to the pair's 1h noise band without moving the targets.  Nothing had ever compared the two ends, so a systematic override was invisible.  ``Ratio`` = designed ÷ shipped; **>1 means the stop that was actually in the market was TIGHTER than the one the TP ladder was built from**, so the R on every other surface divides by a stop the trade never had.  ``Stamped`` leads the row and 0.0 means unknown, not 'no override' — records written before 2026-08-04 cannot be recovered and are excluded from every figure here rather than averaged in._
 | Path/Setup | Rows | Stamped | Designed % | Shipped % | Ratio | Tightened | Widened |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| BREAKDOWN_SHORT | 1 | 1 | 1.0951712606404498 | 1.2799129804205924 | 0.8556607186533614 | 0 | 1 |
-| FAILED_AUCTION_RECLAIM | 7 | 7 | 1.6829389945363968 | 1.7716253048343142 | 0.8786845613609103 | 0 | 7 |
-| LIQUIDITY_SWEEP_REVERSAL | 9 | 9 | 1.124344030358347 | 1.4145592847134185 | 0.8423597167681676 | 0 | 9 |
-| MEAN_REVERT | 2 | 2 | 1.2872719978703522 | 1.6637573519273094 | 0.785156418749152 | 0 | 2 |
-| MOVER_AVWAP_SCALP | 6 | 6 | 2.0448170754076145 | 2.431630439896873 | 0.8138602475801296 | 0 | 6 |
-| MOVER_TREND_PULLBACK | 30 | 30 | 3.2863722463955107 | 3.0 | 1.1588702603531296 | 20 | 10 |
-| QUIET_COMPRESSION_BREAK | 5 | 5 | 1.2663807541998617 | 1.5309049274870625 | 0.8413630224926107 | 0 | 4 |
-| SR_FLIP_RETEST | 1 | 1 | 0.51603002283725 | 1.330636576538215 | 0.38780688276265035 | 0 | 1 |
+| BREAKDOWN_SHORT | 3 | 3 | 1.7089576246803078 | 2.4442755825734563 | 0.8556607186533614 | 0 | 3 |
+| DIVERGENCE_CONTINUATION | 1 | 1 | 1.274251419497177 | 3.0 | 0.4247504731657257 | 0 | 1 |
+| FAILED_AUCTION_RECLAIM | 5 | 5 | 1.361345176334963 | 1.6134588883785002 | 0.8742701206910615 | 0 | 5 |
+| LIQUIDITY_SWEEP_REVERSAL | 7 | 7 | 1.1930917855097947 | 1.470342213375123 | 0.8857054995302521 | 0 | 7 |
+| MEAN_REVERT | 2 | 2 | 2.0093043059484845 | 2.3231333276270365 | 0.8657761232493012 | 0 | 2 |
+| MOVER_AVWAP_SCALP | 3 | 3 | 2.200536210680343 | 2.7695512727272815 | 0.9894291648549732 | 1 | 2 |
+| MOVER_TREND_PULLBACK | 36 | 36 | 3.608678529003085 | 3.0 | 1.3037015815094786 | 29 | 7 |
+| QUIET_COMPRESSION_BREAK | 10 | 10 | 1.5678928252325508 | 1.6595879530044382 | 0.8603869671043425 | 0 | 9 |
+| SR_FLIP_RETEST | 1 | 1 | 0.9317115666992936 | 1.0058682272864634 | 0.9262759687844772 | 0 | 1 |
+| TREND_PULLBACK_EMA | 1 | 1 | 2.5900616896550854 | 3.0 | 0.8633538965516951 | 0 | 1 |
 
 ### TP1 — authored vs shipped
 _The same comparison for the first target.  ``Nearer`` = the evaluator's TP1 sat closer than the one that shipped; of those, ``Reached`` had MFE ≥ the authored distance and ``Rescued`` cleared the authored target but **not** the shipped one — trades that would have banked TP1 and did not.  ``Farther / undecidable`` rows closed at the shipped TP1 before the authored one, so the record cannot say whether they would have gone on; no figure is drawn from them.  MFE is tick-sampled, so ``Reached`` under-counts and never invents a touch.  This counts touches, **not PnL**: the authored stop differs too, and that half is not decidable here.  Rows closed before 2026-11-10 carry no authored-TP1 stamp and are excluded, not averaged in._
 | Path/Setup | Stamped | Authored TP1 % | Shipped TP1 % | Nearer | Reached | Rescued | Farther | Farther / undecidable | Same |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| BREAKDOWN_SHORT | 1 | 2.209160924199434 | 1.6427543575192562 | 0 | 0 | 0 | 1 | 0 | 0 |
-| FAILED_AUCTION_RECLAIM | 7 | 2.554210773834979 | 2.554210773834979 | 4 | 0 | 0 | 1 | 0 | 2 |
-| LIQUIDITY_SWEEP_REVERSAL | 9 | 2.3628931796947907 | 1.935867746288788 | 2 | 1 | 0 | 5 | 0 | 2 |
-| MEAN_REVERT | 2 | 1.6256459172978417 | 1.7313332934324999 | 2 | 0 | 0 | 0 | 0 | 0 |
-| MOVER_AVWAP_SCALP | 6 | 2.626563988781284 | 3.0672261309150857 | 5 | 1 | 0 | 1 | 0 | 0 |
-| MOVER_TREND_PULLBACK | 30 | 4.226814016390131 | 3.93524921635896 | 12 | 3 | 0 | 18 | 5 | 0 |
-| QUIET_COMPRESSION_BREAK | 5 | 4.077830787189775 | 1.8995669018254397 | 0 | 0 | 0 | 3 | 1 | 2 |
-| SR_FLIP_RETEST | 1 | 1.490312965722803 | 1.490312965722803 | 0 | 0 | 0 | 0 | 0 | 1 |
+| BREAKDOWN_SHORT | 3 | 3.4093764754934495 | 3.3768138614800547 | 0 | 0 | 0 | 1 | 0 | 2 |
+| DIVERGENCE_CONTINUATION | 1 | 4.1909457642312855 | 4.1909457642312855 | 0 | 0 | 0 | 0 | 0 | 1 |
+| FAILED_AUCTION_RECLAIM | 5 | 2.100296653312912 | 2.0420190745689952 | 2 | 1 | 1 | 2 | 1 | 1 |
+| LIQUIDITY_SWEEP_REVERSAL | 7 | 2.3074308579342047 | 2.095939310695226 | 3 | 0 | 0 | 4 | 0 | 0 |
+| MEAN_REVERT | 2 | 2.915724731481426 | 3.079752459817212 | 2 | 0 | 0 | 0 | 0 | 0 |
+| MOVER_AVWAP_SCALP | 3 | 3.255303584491594 | 3.300414533040725 | 3 | 1 | 0 | 0 | 0 | 0 |
+| MOVER_TREND_PULLBACK | 36 | 5.273428827888406 | 3.9696149999999912 | 9 | 5 | 1 | 27 | 4 | 0 |
+| QUIET_COMPRESSION_BREAK | 10 | 3.772928585518133 | 2.5027965566435855 | 0 | 0 | 0 | 7 | 3 | 3 |
+| SR_FLIP_RETEST | 1 | 1.1190709264038448 | 1.3975673500489405 | 1 | 1 | 0 | 0 | 0 | 0 |
+| TREND_PULLBACK_EMA | 1 | 5.849093390524461 | 5.849093390524461 | 0 | 0 | 0 | 0 | 0 | 1 |
 
 ## Quality-by-path/setup summary
 _``Win rate`` / ``TP rate`` count only TP1/TP2/TP3 hits — they MISS the pre-TP partial-close fires that bank real subscriber value per OWNER_BRIEF §3.2a.  ``Pre-TP win%`` is the rate at which signals hit their pre-TP threshold (typically ~+0.32% raw → ~+2.5% net @ 10×) before terminal close.  The composite truth: a setup with Win=0 + Pre-TP=60% is doctrinally healthy (banking + BE residual), while Win=0 + Pre-TP=0 is the actual quality problem._
 | Path/Setup | Emitted | Closed | Win rate | SL rate | TP rate | Pre-TP win% | Avg PnL% | Median first breach (s) | Median terminal (s) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| BREAKDOWN_SHORT | 1 | 1 | 0.0 | 100.0 | 0.0 | 0.0 | -1.0952 | 3289.9672441482544 | 3289.9672951698303 |
-| FAILED_AUCTION_RECLAIM | 7 | 7 | 28.6 | 57.1 | 28.6 | 0.0 | -0.5789 | 7692.530673027039 | 7693.8710169792175 |
-| LIQUIDITY_SWEEP_REVERSAL | 9 | 9 | 33.3 | 44.4 | 33.3 | 0.0 | -0.0486 | 5403.450422048569 | 5403.450443029404 |
-| MEAN_REVERT | 2 | 2 | 50.0 | 50.0 | 50.0 | 0.0 | 0.4349 | 8138.189754128456 | 8138.390130162239 |
-| MOVER_AVWAP_SCALP | 6 | 6 | 16.7 | 66.7 | 16.7 | 0.0 | -0.9077 | 6784.031434893608 | 6784.937476992607 |
-| MOVER_TREND_PULLBACK | 30 | 30 | 36.7 | 40.0 | 36.7 | 0.0 | 0.2321 | 3574.678686976433 | 3575.0189909934998 |
-| QUIET_COMPRESSION_BREAK | 5 | 5 | 40.0 | 20.0 | 40.0 | 0.0 | 1.0876 | 19174.87163090706 | 19174.87166285515 |
-| SR_FLIP_RETEST | 1 | 1 | 0.0 | 100.0 | 0.0 | 0.0 | -1.3306 | 8557.921925067902 | 8557.921945095062 |
+| BREAKDOWN_SHORT | 3 | 3 | 33.3 | 33.3 | 33.3 | 0.0 | 0.7605 | 9427.031774997711 | 9427.03180193901 |
+| DIVERGENCE_CONTINUATION | 1 | 1 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 66.96499013900757 | 66.96504211425781 |
+| FAILED_AUCTION_RECLAIM | 5 | 5 | 100.0 | 0.0 | 100.0 | 0.0 | 2.1463 | 7477.632611989975 | 7478.709015846252 |
+| LIQUIDITY_SWEEP_REVERSAL | 7 | 7 | 0.0 | 71.4 | 0.0 | 0.0 | -0.9087 | 5403.450422048569 | 5403.450443029404 |
+| MEAN_REVERT | 2 | 2 | 0.0 | 50.0 | 0.0 | 0.0 | -1.5 | 7820.9193950891495 | 7820.91945707798 |
+| MOVER_AVWAP_SCALP | 3 | 3 | 33.3 | 0.0 | 33.3 | 0.0 | 0.7865 | 7487.352856874466 | 7487.3529047966 |
+| MOVER_TREND_PULLBACK | 36 | 36 | 36.1 | 33.3 | 36.1 | 0.0 | 0.6805 | 2717.5682364702225 | 2717.7903096675873 |
+| QUIET_COMPRESSION_BREAK | 10 | 10 | 40.0 | 30.0 | 40.0 | 0.0 | 0.7613 | 19825.474949002266 | 19825.609815478325 |
+| SR_FLIP_RETEST | 1 | 1 | 100.0 | 0.0 | 100.0 | 0.0 | 1.3976 | 8516.580200910568 | 8518.641829967499 |
+| TREND_PULLBACK_EMA | 1 | 1 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 9139.816233158112 | 9139.816256046295 |
 
 ## Post-correction focus (target setups)
 | Setup | Attempts | Generated | Emitted | Gated | Win rate | SL rate | Median first breach (s) | Median terminal (s) | Geometry preserved | Geometry changed | Geometry rejected |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| SR_FLIP_RETEST | 0 | 480 | 11 | 224 | 0.0 | 100.0 | 8557.921925067902 | 8557.921945095062 | 256 | 0 | 0 |
-| TREND_PULLBACK_EMA | 0 | 1197 | 46 | 861 | 0.0 | 0.0 | None | None | 336 | 0 | 0 |
+| SR_FLIP_RETEST | 0 | 251 | 13 | 149 | 100.0 | 0.0 | 8516.580200910568 | 8518.641829967499 | 102 | 0 | 0 |
+| TREND_PULLBACK_EMA | 0 | 882 | 31 | 671 | 0.0 | 0.0 | 9139.816233158112 | 9139.816256046295 | 211 | 0 | 0 |
 
 ## Window-over-window comparison
-- Path emissions Δ: `-198`
-- Gating Δ: `367`
-- No-generation Δ: `213834`
-- Fast failures Δ: `-2`
-- Quality changes: `{"BREAKDOWN_SHORT": {"avg_pnl_delta": -2.0243, "current_avg_pnl": -1.0952, "current_win_rate": 0.0, "previous_avg_pnl": 0.9291, "previous_win_rate": 42.9, "win_rate_delta": -42.9}, "FAILED_AUCTION_RECLAIM": {"avg_pnl_delta": -0.3658, "current_avg_pnl": -0.5789, "current_win_rate": 28.6, "previous_avg_pnl": -0.2131, "previous_win_rate": 25.0, "win_rate_delta": 3.6}, "LIQUIDITY_SWEEP_REVERSAL": {"avg_pnl_delta": -0.0985, "current_avg_pnl": -0.0486, "current_win_rate": 33.3, "previous_avg_pnl": 0.0499, "previous_win_rate": 50.0, "win_rate_delta": -16.7}, "MOVER_AVWAP_SCALP": {"avg_pnl_delta": -4.1405, "current_avg_pnl": -0.9077, "current_win_rate": 16.7, "previous_avg_pnl": 3.2328, "previous_win_rate": 100.0, "win_rate_delta": -83.3}, "MOVER_TREND_PULLBACK": {"avg_pnl_delta": -0.058, "current_avg_pnl": 0.2321, "current_win_rate": 36.7, "previous_avg_pnl": 0.2901, "previous_win_rate": 27.0, "win_rate_delta": 9.7}, "QUIET_COMPRESSION_BREAK": {"avg_pnl_delta": 0.6905, "current_avg_pnl": 1.0876, "current_win_rate": 40.0, "previous_avg_pnl": 0.3971, "previous_win_rate": 35.7, "win_rate_delta": 4.3}, "TREND_PULLBACK_EMA": {"avg_pnl_delta": -1.6257, "current_avg_pnl": null, "current_win_rate": null, "previous_avg_pnl": 1.6257, "previous_win_rate": 60.0, "win_rate_delta": -60.0}}`
-- Post-correction setup deltas: `{"SR_FLIP_RETEST": {"emitted_delta": 5, "geometry_changed_delta": 0, "geometry_preserved_delta": 29, "geometry_rejected_delta": 0, "median_first_breach_delta_sec": 4055.72, "median_terminal_delta_sec": 4049.36, "sl_rate_delta": 100.0, "win_rate_delta": -100.0}, "TREND_PULLBACK_EMA": {"emitted_delta": 13, "geometry_changed_delta": 0, "geometry_preserved_delta": 141, "geometry_rejected_delta": 0, "median_first_breach_delta_sec": -2353.19, "median_terminal_delta_sec": -2363.42, "sl_rate_delta": -20.0, "win_rate_delta": -60.0}}`
+- Path emissions Δ: `9`
+- Gating Δ: `924`
+- No-generation Δ: `-8799`
+- Fast failures Δ: `3`
+- Quality changes: `{"BREAKDOWN_SHORT": {"avg_pnl_delta": 3.1853, "current_avg_pnl": 0.7605, "current_win_rate": 33.3, "previous_avg_pnl": -2.4248, "previous_win_rate": 0.0, "win_rate_delta": 33.3}, "FAILED_AUCTION_RECLAIM": {"avg_pnl_delta": 2.7567, "current_avg_pnl": 2.1463, "current_win_rate": 100.0, "previous_avg_pnl": -0.6104, "previous_win_rate": 25.0, "win_rate_delta": 75.0}, "LIQUIDITY_SWEEP_REVERSAL": {"avg_pnl_delta": -1.1772, "current_avg_pnl": -0.9087, "current_win_rate": 0.0, "previous_avg_pnl": 0.2685, "previous_win_rate": 42.9, "win_rate_delta": -42.9}, "MOVER_AVWAP_SCALP": {"avg_pnl_delta": 1.8757, "current_avg_pnl": 0.7865, "current_win_rate": 33.3, "previous_avg_pnl": -1.0892, "previous_win_rate": 20.0, "win_rate_delta": 13.3}, "MOVER_TREND_PULLBACK": {"avg_pnl_delta": 0.32, "current_avg_pnl": 0.6805, "current_win_rate": 36.1, "previous_avg_pnl": 0.3605, "previous_win_rate": 38.5, "win_rate_delta": -2.4}, "QUIET_COMPRESSION_BREAK": {"avg_pnl_delta": 1.2186, "current_avg_pnl": 0.7613, "current_win_rate": 40.0, "previous_avg_pnl": -0.4573, "previous_win_rate": 0.0, "win_rate_delta": 40.0}}`
+- Post-correction setup deltas: `{"SR_FLIP_RETEST": {"emitted_delta": 5, "geometry_changed_delta": 0, "geometry_preserved_delta": -159, "geometry_rejected_delta": 0, "median_first_breach_delta_sec": -41.34, "median_terminal_delta_sec": -39.28, "sl_rate_delta": -100.0, "win_rate_delta": 100.0}, "TREND_PULLBACK_EMA": {"emitted_delta": -8, "geometry_changed_delta": 0, "geometry_preserved_delta": -60, "geometry_rejected_delta": 0, "median_first_breach_delta_sec": -13943.36, "median_terminal_delta_sec": -13943.83, "sl_rate_delta": 0.0, "win_rate_delta": -100.0}}`
 
 ## Recommended operator focus
-- Most suspicious degradation: **LIQUIDITY_SWEEP_REVERSAL**
-- Most promising healthy path: **none**
+- Most suspicious degradation: **MOVER_TREND_PULLBACK**
+- Most promising healthy path: **FAILED_AUCTION_RECLAIM**
 - Most likely bottleneck: **RANGE_FADE**
-- Suggested next investigation target: **LIQUIDITY_SWEEP_REVERSAL**
+- Suggested next investigation target: **MOVER_TREND_PULLBACK**

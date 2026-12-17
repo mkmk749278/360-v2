@@ -1,87 +1,79 @@
 {
-  "emissions_delta": -198,
+  "emissions_delta": 9,
   "enabled": true,
-  "fast_failures_delta": -2,
-  "gating_delta": 367,
-  "no_generation_delta": 213834,
+  "fast_failures_delta": 3,
+  "gating_delta": 924,
+  "no_generation_delta": -8799,
   "post_correction_window_delta": {
     "SR_FLIP_RETEST": {
       "emitted_delta": 5,
       "geometry_changed_delta": 0,
-      "geometry_preserved_delta": 29,
+      "geometry_preserved_delta": -159,
       "geometry_rejected_delta": 0,
-      "median_first_breach_delta_sec": 4055.72,
-      "median_terminal_delta_sec": 4049.36,
-      "sl_rate_delta": 100.0,
-      "win_rate_delta": -100.0
+      "median_first_breach_delta_sec": -41.34,
+      "median_terminal_delta_sec": -39.28,
+      "sl_rate_delta": -100.0,
+      "win_rate_delta": 100.0
     },
     "TREND_PULLBACK_EMA": {
-      "emitted_delta": 13,
+      "emitted_delta": -8,
       "geometry_changed_delta": 0,
-      "geometry_preserved_delta": 141,
+      "geometry_preserved_delta": -60,
       "geometry_rejected_delta": 0,
-      "median_first_breach_delta_sec": -2353.19,
-      "median_terminal_delta_sec": -2363.42,
-      "sl_rate_delta": -20.0,
-      "win_rate_delta": -60.0
+      "median_first_breach_delta_sec": -13943.36,
+      "median_terminal_delta_sec": -13943.83,
+      "sl_rate_delta": 0.0,
+      "win_rate_delta": -100.0
     }
   },
   "quality_changes": {
     "BREAKDOWN_SHORT": {
-      "avg_pnl_delta": -2.0243,
-      "current_avg_pnl": -1.0952,
+      "avg_pnl_delta": 3.1853,
+      "current_avg_pnl": 0.7605,
+      "current_win_rate": 33.3,
+      "previous_avg_pnl": -2.4248,
+      "previous_win_rate": 0.0,
+      "win_rate_delta": 33.3
+    },
+    "FAILED_AUCTION_RECLAIM": {
+      "avg_pnl_delta": 2.7567,
+      "current_avg_pnl": 2.1463,
+      "current_win_rate": 100.0,
+      "previous_avg_pnl": -0.6104,
+      "previous_win_rate": 25.0,
+      "win_rate_delta": 75.0
+    },
+    "LIQUIDITY_SWEEP_REVERSAL": {
+      "avg_pnl_delta": -1.1772,
+      "current_avg_pnl": -0.9087,
       "current_win_rate": 0.0,
-      "previous_avg_pnl": 0.9291,
+      "previous_avg_pnl": 0.2685,
       "previous_win_rate": 42.9,
       "win_rate_delta": -42.9
     },
-    "FAILED_AUCTION_RECLAIM": {
-      "avg_pnl_delta": -0.3658,
-      "current_avg_pnl": -0.5789,
-      "current_win_rate": 28.6,
-      "previous_avg_pnl": -0.2131,
-      "previous_win_rate": 25.0,
-      "win_rate_delta": 3.6
-    },
-    "LIQUIDITY_SWEEP_REVERSAL": {
-      "avg_pnl_delta": -0.0985,
-      "current_avg_pnl": -0.0486,
-      "current_win_rate": 33.3,
-      "previous_avg_pnl": 0.0499,
-      "previous_win_rate": 50.0,
-      "win_rate_delta": -16.7
-    },
     "MOVER_AVWAP_SCALP": {
-      "avg_pnl_delta": -4.1405,
-      "current_avg_pnl": -0.9077,
-      "current_win_rate": 16.7,
-      "previous_avg_pnl": 3.2328,
-      "previous_win_rate": 100.0,
-      "win_rate_delta": -83.3
+      "avg_pnl_delta": 1.8757,
+      "current_avg_pnl": 0.7865,
+      "current_win_rate": 33.3,
+      "previous_avg_pnl": -1.0892,
+      "previous_win_rate": 20.0,
+      "win_rate_delta": 13.3
     },
     "MOVER_TREND_PULLBACK": {
-      "avg_pnl_delta": -0.058,
-      "current_avg_pnl": 0.2321,
-      "current_win_rate": 36.7,
-      "previous_avg_pnl": 0.2901,
-      "previous_win_rate": 27.0,
-      "win_rate_delta": 9.7
+      "avg_pnl_delta": 0.32,
+      "current_avg_pnl": 0.6805,
+      "current_win_rate": 36.1,
+      "previous_avg_pnl": 0.3605,
+      "previous_win_rate": 38.5,
+      "win_rate_delta": -2.4
     },
     "QUIET_COMPRESSION_BREAK": {
-      "avg_pnl_delta": 0.6905,
-      "current_avg_pnl": 1.0876,
+      "avg_pnl_delta": 1.2186,
+      "current_avg_pnl": 0.7613,
       "current_win_rate": 40.0,
-      "previous_avg_pnl": 0.3971,
-      "previous_win_rate": 35.7,
-      "win_rate_delta": 4.3
-    },
-    "TREND_PULLBACK_EMA": {
-      "avg_pnl_delta": -1.6257,
-      "current_avg_pnl": null,
-      "current_win_rate": null,
-      "previous_avg_pnl": 1.6257,
-      "previous_win_rate": 60.0,
-      "win_rate_delta": -60.0
+      "previous_avg_pnl": -0.4573,
+      "previous_win_rate": 0.0,
+      "win_rate_delta": 40.0
     }
   }
 }
