@@ -1,21 +1,21 @@
 [
   {
     "setup": "MOVER_TREND_PULLBACK",
-    "n": 3667,
-    "wins": 1233,
-    "losses": 1484,
-    "neutral": 950,
-    "win_rate_pct": 33.6,
-    "avg_pnl_pct": 0.2532
+    "n": 3673,
+    "wins": 1236,
+    "losses": 1486,
+    "neutral": 951,
+    "win_rate_pct": 33.7,
+    "avg_pnl_pct": 0.2541
   },
   {
     "setup": "QUIET_COMPRESSION_BREAK",
-    "n": 803,
-    "wins": 236,
-    "losses": 360,
+    "n": 806,
+    "wins": 237,
+    "losses": 362,
     "neutral": 207,
     "win_rate_pct": 29.4,
-    "avg_pnl_pct": 0.171
+    "avg_pnl_pct": 0.1684
   },
   {
     "setup": "FAILED_AUCTION_RECLAIM",
@@ -64,12 +64,12 @@
   },
   {
     "setup": "BREAKDOWN_SHORT",
-    "n": 109,
+    "n": 110,
     "wins": 37,
-    "losses": 40,
+    "losses": 41,
     "neutral": 32,
-    "win_rate_pct": 33.9,
-    "avg_pnl_pct": 0.7692
+    "win_rate_pct": 33.6,
+    "avg_pnl_pct": 0.7412
   },
   {
     "setup": "TREND_PULLBACK_EMA",
