@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-22T07:00:11.066587+00:00",
-  "generated_at_ts": 1797922811.0665867,
+  "generated_at": "2026-12-23T06:29:36.886180+00:00",
+  "generated_at_ts": 1798007376.8861804,
   "lookback_hours": 24,
   "channel": "360_SCALP",
-  "git_sha": "28fcc537982702d979d87bc06c80f37ddbac4f65",
+  "git_sha": "44d87d41053fea2cf5964b403da48427b2f54f25",
   "source": "vps-monitor/analysis_bundle",
   "note": "Secretless engine dead-drop. Live tunable values + profit exit-replay come from ops GET /api/v1/analysis-bundle (they need the ops-only simulator).",
   "artifacts": [
@@ -15,8 +15,8 @@
     "analysis/emission_controller.json"
   ],
   "counts": {
-    "strategy_matrix_cells": 2075,
-    "strategy_matrix_scored_cells": 286,
+    "strategy_matrix_cells": 3106,
+    "strategy_matrix_scored_cells": 502,
     "performance_setups": 16,
     "suppression_gates": 0
   },
@@ -37,28 +37,42 @@
         "verdict": "STRONG"
       },
       {
-        "strategy": "MOVER_TREND_PULLBACK",
-        "context_key": "LONDON/VOLATILE_EXPANSION/NORMAL/BTC_NEUTRAL/MAJOR",
-        "edge_r": 1.233847457901304,
-        "n": 43,
+        "strategy": "DIVERGENCE_CONTINUATION",
+        "context_key": "NY/RANGE/EXPANDED/BTC_NEUTRAL",
+        "edge_r": 1.4193899172040374,
+        "n": 19,
         "verdict": "STRONG"
       },
       {
-        "strategy": "TREND_PULLBACK_EMA",
-        "context_key": "ASIA/VOLATILE_EXPANSION/COMPRESSED/BTC_NEUTRAL",
-        "edge_r": 1.1759987115080264,
-        "n": 24,
+        "strategy": "DIVERGENCE_CONTINUATION",
+        "context_key": "NY/RANGE/EXPANDED/BTC_NEUTRAL/MIDCAP",
+        "edge_r": 1.4193899172040374,
+        "n": 19,
         "verdict": "STRONG"
       },
       {
-        "strategy": "TREND_PULLBACK_EMA",
-        "context_key": "ASIA/VOLATILE_EXPANSION/COMPRESSED/BTC_NEUTRAL/MAJOR",
-        "edge_r": 1.1759987115080264,
-        "n": 24,
+        "strategy": "MOVER_AVWAP_SCALP",
+        "context_key": "NY/VOLATILE_EXPANSION/CASCADE/BTC_NEUTRAL",
+        "edge_r": 1.2332625055401494,
+        "n": 50,
         "verdict": "STRONG"
       }
     ],
     "weakest_cells": [
+      {
+        "strategy": "LIQUIDITY_SWEEP_REVERSAL",
+        "context_key": "LONDON/DISTRIBUTION/EXPANDED/BTC_NEUTRAL/ALTCOIN",
+        "edge_r": -1.5118240274789447,
+        "n": 15,
+        "verdict": "NEGATIVE"
+      },
+      {
+        "strategy": "LIQUIDITY_SWEEP_REVERSAL",
+        "context_key": "LONDON/DISTRIBUTION/EXPANDED/BTC_NEUTRAL",
+        "edge_r": -1.402097294271865,
+        "n": 16,
+        "verdict": "NEGATIVE"
+      },
       {
         "strategy": "MOVER_TREND_PULLBACK",
         "context_key": "OFF_HOURS/QUIET/COMPRESSED/BTC_NEUTRAL/MAJOR",
@@ -67,31 +81,17 @@
         "verdict": "NEGATIVE"
       },
       {
-        "strategy": "FAILED_AUCTION_RECLAIM",
-        "context_key": "ASIA/MARKUP/CASCADE/BTC_NEUTRAL/ALTCOIN",
-        "edge_r": -1.1796453043717623,
-        "n": 23,
-        "verdict": "NEGATIVE"
-      },
-      {
-        "strategy": "FAILED_AUCTION_RECLAIM",
-        "context_key": "ASIA/MARKUP/CASCADE/BTC_NEUTRAL",
-        "edge_r": -1.1796453043717623,
-        "n": 23,
-        "verdict": "NEGATIVE"
-      },
-      {
-        "strategy": "VOLUME_SURGE_BREAKOUT",
-        "context_key": "LONDON/VOLATILE_EXPANSION/CASCADE/BTC_FALLING/ALTCOIN",
-        "edge_r": -1.13571857024432,
+        "strategy": "SR_FLIP_RETEST",
+        "context_key": "OVERLAP/RANGE/NORMAL/BTC_NEUTRAL/ALTCOIN",
+        "edge_r": -1.2346456746673105,
         "n": 21,
         "verdict": "NEGATIVE"
       },
       {
-        "strategy": "VOLUME_SURGE_BREAKOUT",
-        "context_key": "LONDON/VOLATILE_EXPANSION/CASCADE/BTC_FALLING",
-        "edge_r": -1.13571857024432,
-        "n": 21,
+        "strategy": "DIVERGENCE_CONTINUATION",
+        "context_key": "OFF_HOURS/MARKUP/CASCADE/BTC_RISING/ALTCOIN",
+        "edge_r": -1.1874999999999998,
+        "n": 30,
         "verdict": "NEGATIVE"
       }
     ],

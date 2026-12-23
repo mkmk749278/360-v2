@@ -1,39 +1,39 @@
 [
   {
     "setup": "MOVER_TREND_PULLBACK",
-    "n": 3695,
-    "wins": 1241,
-    "losses": 1495,
-    "neutral": 959,
-    "win_rate_pct": 33.6,
-    "avg_pnl_pct": 0.2517
+    "n": 3728,
+    "wins": 1256,
+    "losses": 1504,
+    "neutral": 968,
+    "win_rate_pct": 33.7,
+    "avg_pnl_pct": 0.2622
   },
   {
     "setup": "QUIET_COMPRESSION_BREAK",
-    "n": 816,
-    "wins": 241,
-    "losses": 366,
-    "neutral": 209,
+    "n": 821,
+    "wins": 242,
+    "losses": 369,
+    "neutral": 210,
     "win_rate_pct": 29.5,
-    "avg_pnl_pct": 0.1723
+    "avg_pnl_pct": 0.1712
   },
   {
     "setup": "FAILED_AUCTION_RECLAIM",
-    "n": 548,
-    "wins": 129,
-    "losses": 237,
-    "neutral": 182,
-    "win_rate_pct": 23.5,
-    "avg_pnl_pct": 0.0055
+    "n": 555,
+    "wins": 131,
+    "losses": 241,
+    "neutral": 183,
+    "win_rate_pct": 23.6,
+    "avg_pnl_pct": 0.0002
   },
   {
     "setup": "MOVER_AVWAP_SCALP",
-    "n": 441,
-    "wins": 114,
-    "losses": 186,
+    "n": 444,
+    "wins": 116,
+    "losses": 187,
     "neutral": 141,
-    "win_rate_pct": 25.9,
-    "avg_pnl_pct": -0.0661
+    "win_rate_pct": 26.1,
+    "avg_pnl_pct": -0.0536
   },
   {
     "setup": "DIVERGENCE_CONTINUATION",
@@ -46,30 +46,30 @@
   },
   {
     "setup": "LIQUIDITY_SWEEP_REVERSAL",
-    "n": 305,
-    "wins": 93,
+    "n": 307,
+    "wins": 95,
     "losses": 145,
     "neutral": 67,
-    "win_rate_pct": 30.5,
-    "avg_pnl_pct": -0.0272
+    "win_rate_pct": 30.9,
+    "avg_pnl_pct": -0.0041
   },
   {
     "setup": "SR_FLIP_RETEST",
-    "n": 222,
+    "n": 223,
     "wins": 62,
-    "losses": 82,
+    "losses": 83,
     "neutral": 78,
-    "win_rate_pct": 27.9,
-    "avg_pnl_pct": 0.0709
+    "win_rate_pct": 27.8,
+    "avg_pnl_pct": 0.0623
   },
   {
     "setup": "BREAKDOWN_SHORT",
-    "n": 110,
-    "wins": 37,
+    "n": 111,
+    "wins": 38,
     "losses": 41,
     "neutral": 32,
-    "win_rate_pct": 33.6,
-    "avg_pnl_pct": 0.7412
+    "win_rate_pct": 34.2,
+    "avg_pnl_pct": 0.8108
   },
   {
     "setup": "TREND_PULLBACK_EMA",
@@ -82,12 +82,12 @@
   },
   {
     "setup": "MEAN_REVERT",
-    "n": 64,
+    "n": 67,
     "wins": 23,
-    "losses": 24,
-    "neutral": 17,
-    "win_rate_pct": 35.9,
-    "avg_pnl_pct": 0.332
+    "losses": 26,
+    "neutral": 18,
+    "win_rate_pct": 34.3,
+    "avg_pnl_pct": 0.2624
   },
   {
     "setup": "MA_CROSS_TREND_SHIFT",
@@ -118,12 +118,12 @@
   },
   {
     "setup": "POST_DISPLACEMENT_CONTINUATION",
-    "n": 11,
-    "wins": 6,
+    "n": 12,
+    "wins": 7,
     "losses": 2,
     "neutral": 3,
-    "win_rate_pct": 54.5,
-    "avg_pnl_pct": 0.7087
+    "win_rate_pct": 58.3,
+    "avg_pnl_pct": 0.7759
   },
   {
     "setup": "WHALE_MOMENTUM",
