@@ -5465,6 +5465,12 @@ class CryptoSignalEngine:
             # cycle more is enough to rule out a read during a deploy.
             min_streak=1,
         ))
+
+        # The hidden AI test: a silent stop would cost it days of evidence.
+        from src import market_brain as _brain
+
+        fl.add_predicate(PredicateProbe(
+            name="market_brain_cadence", fn=_brain.health, min_streak=2))
         return fl
 
     def _governor_cvd_series(self, symbol: str):

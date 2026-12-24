@@ -1107,6 +1107,132 @@ def _reseed_symbol(ctx: Ctx) -> Dict[str, Any]:
             "result": str(seed(symbol))[:400]}
 
 
+# ---------------------------------------------------------------------------
+# Market brain — the hidden AI test (src/market_brain.py). Copies here on the
+# loop; every SQLite touch and all arithmetic in ``offload``.
+# ---------------------------------------------------------------------------
+
+
+def _brain_book(ctx: Ctx) -> Dict[str, Any]:
+    from dataclasses import asdict
+
+    from src import market_brain, path_retirement
+
+    ctx.need("data_store")
+    tracker = getattr(ctx.engine, "_performance_tracker", None)
+    held = path_retirement.snapshot().get("retired") or []
+    return {"snap": market_brain.snapshot(ctx.engine),
+            "delivered": [asdict(r) for r in list(getattr(tracker, "_records", None) or [])],
+            "held_back": [(r["setup_class"], r["side"]) for r in held]}
+
+
+def _brain_pack(ctx: Ctx) -> Dict[str, Any]:
+    """Market, calendar, engine book, diary and the AI's own record, in one read."""
+    prep = _brain_book(ctx)
+    now = prep["snap"]["now"]
+    active = getattr(getattr(ctx.engine, "router", None), "active_signals", None) or {}
+    prep["open_signals"] = [
+        {"symbol": str(getattr(s, "symbol", "")),
+         "side": str(getattr(getattr(s, "direction", ""), "value", getattr(s, "direction", ""))),
+         "strategy": str(getattr(s, "setup_class", ""))}
+        for s in list(active.values())]
+    from src import unlock_shorts
+
+    ledger = unlock_shorts.get_ledger()
+    read = bool(getattr(ledger, "calendar", None))
+    prep["unlocks"] = {
+        # Never read is "we do not know", which is not "there are none".
+        "readable": read,
+        "events": sorted(
+            ({"symbol": r.get("symbol"), "date": r.get("unlock_date"),
+              "share_of_supply": r.get("fraction"),
+              "days_from_now": round((float(r.get("unlock_day_ts") or 0.0) - now) / 86400.0, 1)}
+             for r in list(getattr(ledger, "rows", {}).values())
+             if now - 86400.0 <= float(r.get("unlock_day_ts") or 0.0) <= now + 7 * 86400.0),
+            key=lambda e: e["days_from_now"])}
+    return prep
+
+
+def _brain_pack_read(prep: Dict[str, Any]) -> Dict[str, Any]:
+    from src import market_brain
+
+    return market_brain.pack(
+        prep["snap"], delivered=prep["delivered"], open_signals=prep["open_signals"],
+        unlocks=prep["unlocks"], held_back=prep["held_back"],
+        deriv=market_brain.deriv_rows(prep["snap"]["now"]))
+
+
+def _brain_memory(ctx: Ctx) -> Dict[str, Any]:
+    from src import market_brain
+
+    return {"snap": market_brain.snapshot(ctx.engine),
+            "args": {k: ctx.args[k] for k in ("kind", "symbol", "text", "limit")
+                     if ctx.args.get(k)}}
+
+
+def _brain_memory_read(prep: Dict[str, Any]) -> Dict[str, Any]:
+    from src import market_brain
+
+    return market_brain.memory(prep["snap"], **prep["args"])
+
+
+def _brain_report(ctx: Ctx) -> Dict[str, Any]:
+    from src import dark_emission
+
+    prep = _brain_book(ctx)
+    # Only what users did not get. A promoted row is already in the delivered book.
+    prep["dark"] = [
+        {k: r.get(k) for k in ("emitted_at", "closed_at", "pnl_pct", "symbol",
+                               "side", "setup_class")}
+        for r in dark_emission.get_ledger().rows() if not r.get("promoted")]
+    return prep
+
+
+def _brain_report_read(prep: Dict[str, Any]) -> Dict[str, Any]:
+    from src import market_brain
+
+    return market_brain.report(prep["snap"], prep["delivered"], prep["dark"])
+
+
+def _brain_submit(ctx: Ctx) -> Dict[str, Any]:
+    from src import market_brain, path_retirement
+
+    ctx.need("data_store")
+    held = path_retirement.snapshot().get("retired") or []
+    return {"snap": market_brain.snapshot(ctx.engine), "review": ctx.args.get("review"),
+            "source": str(ctx.args.get("source") or "")[:60],
+            "held_back": [(r["setup_class"], r["side"]) for r in held]}
+
+
+def _brain_submit_write(prep: Dict[str, Any]) -> Dict[str, Any]:
+    from src import market_brain
+
+    return market_brain.submit(prep["review"], prep["snap"], held_back=prep["held_back"],
+                               source=prep["source"])
+
+
+for _e in (
+    Entry("read.brain_pack", "AI market brain: hourly data pack", "read",
+          "What the hidden AI test reads each hour: every coin, the US calendar, insider "
+          "unlocks, the engine's own book, the event diary and the AI's scored record.",
+          _brain_pack, offload=_brain_pack_read),
+    Entry("read.brain_memory", "AI market brain: event diary", "read",
+          "Past events with the time we first saw each one and what the market did 1, 4, 12 "
+          "and 24 hours later (args: kind, symbol, text, limit).",
+          _brain_memory, offload=_brain_memory_read),
+    Entry("read.brain_report", "AI market brain: scores and pass marks", "read",
+          "Forecasts against a plain guess, imaginary actions against the same signals "
+          "without them, a simple rule and random actions, plus missed hours.",
+          _brain_report, offload=_brain_report_read),
+    Entry("action.brain_submit", "AI market brain: record one review", "action",
+          "Validate and lock one review from the hidden AI test.",
+          _brain_submit, offload=_brain_submit_write,
+          effect="Appends forecasts, diary entries and imaginary actions to the test's own "
+                 "SQLite file. No signal, size or live setting reads them."),
+):
+    register(_e)
+
+
 for _e in (
     Entry("action.flush_ledgers", "Flush measurement ledgers", "action",
           "Force every measurement ledger to persist what it holds in memory.",

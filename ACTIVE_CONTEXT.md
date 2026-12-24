@@ -33,6 +33,21 @@ and records a request; the engine deletes the rest 24 h later.
 - `shipped_sl_distance_pct` is stamped before the min-distance clamp, so it can
   understate the stop (TOWNSUSDT: 3.0% recorded, 4.92% shipped).
 
+## OPEN 2026-12-24 — market brain built, hidden, waiting for its first run
+
+Owner: an AI that reads market, news and events, remembers them, and tunes the engine
+to raise profits and cut losses; then "we don't go with api … exactly how we did with
+AI Analyst / With This pro account". `src/market_brain.py` records and scores; the live
+engine ignores every action (a test fails if a money-path module imports it).
+
+- **To start it (owner):** ops Control → Access → issue a market brain token; save it as
+  a network secret for `ops.luminapp.org`; then the hourly task from
+  `docs/MARKET_BRAIN_PROMPT_V1.md`, with a named model.
+- First week is a warm-up for plan usage. Pass marks are `market_brain.PASS`, fixed
+  before the first forecast: cuts 60 days / 200 signals / 30 episodes, raises 120 / 200 / 40.
+- **Owner decision still open:** may raising risk ever reach users' money, or only the
+  owner's own account? Nothing is armed either way.
+
 ## OPEN 2026-12-24 — FAR (both sides) is LIVE until the owner taps
 
 The owner approved both sides going dark. The signed-off default is now
