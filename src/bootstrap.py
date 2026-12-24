@@ -337,7 +337,6 @@ class Bootstrap:
             # calendar read never delays the maintenance loop's lanes.
             asyncio.create_task(engine._unlock_shorts_loop(), name="unlock_shorts"),
             asyncio.create_task(engine._deriv_recorder_loop(), name="deriv_recorder"),
-            asyncio.create_task(engine._analyst_walk_loop(), name="analyst_walk"),
             asyncio.create_task(engine._macro_watchdog.start()),
             asyncio.create_task(engine._liquidation_flush_loop()),
             asyncio.create_task(engine._daily_performance_report_loop()),
@@ -891,7 +890,7 @@ class Bootstrap:
                     "container loses its Firestore client"
                 )
 
-                # Diag channel — answer the ops console / analyst MCP the
+                # Diag channel — answer the ops console the
                 # moment a request is queued, instead of on the writer's
                 # ~15s cycle (2 of 3 calls timed out at 25s, 2026-11-20).
                 # Inert while idle; DIAG_CONSUMER_ENABLED=false falls back to

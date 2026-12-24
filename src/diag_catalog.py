@@ -519,14 +519,14 @@ def _candle_census(ctx: Ctx) -> Dict[str, Any]:
     store = ctx.need("data_store")
     # HistoricalDataStore keeps its buckets in ``candles``. The first cut read
     # ``_data`` / ``data`` — neither exists — so this entry raised on every run
-    # in production (found 2026-11-19 while building the analyst read model).
+    # in production (found 2026-11-19).
     data = (getattr(store, "candles", None) or getattr(store, "_data", None)
             or getattr(store, "data", None))
     if data is None:
         raise LookupError("data store exposes no bucket map")
     import time as _time
 
-    from src.analyst_snapshot import TF_MS, bar_freshness, closed_bars
+    from src.bar_clock import TF_MS, bar_freshness, closed_bars
 
     now_ms = _time.time() * 1000.0
     per_tf: Dict[str, Dict[str, Any]] = {}
@@ -554,7 +554,7 @@ def _candle_census(ctx: Ctx) -> Dict[str, Any]:
                 continue
             if tf not in TF_MS:
                 continue
-            # Staleness on CLOSED bars, the same test the analyst uses: a
+            # Staleness on CLOSED bars, so a
             # bucket two or more closes behind is stale (2026-11-19 — 1d/1w
             # had no live writer and froze across restarts).
             fr = bar_freshness(closed_bars(cd, tf, now_ms), tf, now_ms)
@@ -588,169 +588,11 @@ def _deriv_recorder(ctx: Ctx) -> Dict[str, Any]:
     return _dr.summary()
 
 
-# The analyst ledger reads below are SQLite work over the whole ledger (the
-# outcomes summary resamples every day of it). They touch no engine state, so
-# ``fn`` only copies the arguments and ``offload`` does the read in a worker
-# thread. Run in the loop, as they were until 2026-12-05, a ledger write lock
-# held by the walk could park the event loop for up to ``timeout=10`` per
-# connect, and every queued diag request behind it timed out together.
-
-
-def _analyst_plans(ctx: Ctx) -> Dict[str, Any]:
-    """Recent analyst plans: the argument here, the read in ``offload``."""
-    return {"limit": int(ctx.args.get("limit") or 5)}
-
-
-def _analyst_plans_read(prep: Dict[str, Any]) -> Dict[str, Any]:
-    from src import analyst_plan as _ap
-
-    return _ap.get_ledger().recent(int(prep["limit"]))
-
-
-def _analyst_submit_plan(ctx: Ctx) -> Dict[str, Any]:
-    """Validate and record a plan. Writes the analyst ledger and nothing else."""
-    from src import analyst_plan as _ap
-
-    return _ap.submit(ctx.args.get("plan"), ctx.engine,
-                      source=str(ctx.args.get("source") or "unknown"))
-
-
-def _analyst_scan(ctx: Ctx) -> Dict[str, Any]:
-    """Every universe pair, one compact row: the analyst's own triage."""
-    from src import analyst_charts as _ac
-
-    return _ac.scan(ctx.engine)
-
-
-def _analyst_chart(ctx: Ctx) -> Dict[str, Any]:
-    """Raw closed bars for one pair. Arguments are pattern- and set-bound."""
-    import re as _re
-
-    from src import analyst_charts as _ac
-
-    symbol = str(ctx.args.get("symbol") or "").upper()
-    if not _re.fullmatch(r"[A-Z0-9]{2,20}USDT", symbol):
-        return {"readable": False, "reason": "symbol must look like XXXUSDT"}
-    _note_analyst_read(symbol, "chart")
-    tf = str(ctx.args.get("tf") or "1h")
-    try:
-        bars = int(ctx.args.get("bars") or _ac.DEFAULT_BARS)
-    except (TypeError, ValueError):
-        bars = _ac.DEFAULT_BARS
-    return _ac.chart(ctx.engine, symbol, tf, bars)
-
-
-def _symbol_arg(ctx: Ctx) -> Optional[str]:
-    import re as _re
-
-    symbol = str(ctx.args.get("symbol") or "").upper()
-    return symbol if _re.fullmatch(r"[A-Z0-9]{2,20}USDT", symbol) else None
-
-
-def _note_analyst_read(symbol: str, kind: str) -> None:
-    """Remember which per-coin reads preceded a plan (Phase 1e stamps)."""
-    from src import analyst_pair_book
-
-    if symbol:
-        analyst_pair_book.note_read(symbol, kind)
-
-
-def _analyst_book(ctx: Ctx) -> Dict[str, Any]:
-    """The analyst's memory of one coin: the argument here, the read in ``offload``."""
-    symbol = _symbol_arg(ctx)
-    if symbol is None:
-        return {"readable": False, "reason": "symbol must look like XXXUSDT"}
-    _note_analyst_read(symbol, "book")
-    return {"symbol": symbol}
-
-
-def _analyst_book_read(prep: Dict[str, Any]) -> Dict[str, Any]:
-    if "symbol" not in prep:          # the refusal from ``fn`` passes through
-        return prep
-    from src import analyst_pair_book as _pb
-
-    return _pb.pair_book(prep["symbol"])
-
-
-def _analyst_flow(ctx: Ctx) -> Dict[str, Any]:
-    """Liquidations, footprint, CVD, depth, volume profile and derivatives."""
-    from src import analyst_flow as _af
-
-    symbol = _symbol_arg(ctx)
-    if symbol is None:
-        return {"readable": False, "reason": "symbol must look like XXXUSDT"}
-    _note_analyst_read(symbol, "flow")
-    return _af.pair_flow(ctx.engine, symbol)
-
-
-def _analyst_profile(ctx: Ctx) -> Dict[str, Any]:
-    """How one coin behaves: BTC beta, volatility, character, regimes."""
-    from src import analyst_profile as _ap
-
-    symbol = _symbol_arg(ctx)
-    if symbol is None:
-        return {"readable": False, "reason": "symbol must look like XXXUSDT"}
-    _note_analyst_read(symbol, "profile")
-    return _ap.pair_profile(ctx.engine, symbol)
-
-
-def _analyst_chart_image(ctx: Ctx) -> Dict[str, Any]:
-    """Copy the bars for a rendered chart; the PNG is drawn in ``offload``."""
-    from src import analyst_chart_image as _aci
-
-    symbol = _symbol_arg(ctx)
-    if symbol is None:
-        return {"readable": False, "reason": "symbol must look like XXXUSDT"}
-    _note_analyst_read(symbol, "image")
-    return _aci.prepare(ctx.engine, symbol, str(ctx.args.get("tf") or "1h"),
-                        ctx.args.get("bars") or _aci.DEFAULT_BARS,
-                        ctx.args.get("levels"))
-
-
-def _render_chart_image(prep: Dict[str, Any]) -> Dict[str, Any]:
-    from src import analyst_chart_image as _aci
-
-    return _aci.render(prep)
-
-
-def _analyst_outcomes(ctx: Ctx) -> Dict[str, Any]:
-    """Per-arm outcomes of the analyst's setups: nothing to copy, read in ``offload``."""
-    return {}
-
-
-def _analyst_outcomes_read(prep: Dict[str, Any]) -> Dict[str, Any]:
-    from src import analyst_walk as _aw
-
-    return _aw.summary()
-
-
-def _analyst_feed(ctx: Ctx) -> Dict[str, Any]:
-    """Each accepted analyst setup as a signal card: the argument here, the read in ``offload``."""
-    try:
-        limit = int(ctx.args.get("limit") or 100)
-    except (TypeError, ValueError):
-        limit = 100
-    return {"limit": limit}
-
-
 def _diag_timing(ctx: Ctx) -> Dict[str, Any]:
     """How long each diag request waited, held the loop and ran; loop stalls."""
     from src import diag_consumer
 
     return diag_consumer.timing_snapshot()
-
-
-def _analyst_feed_read(prep: Dict[str, Any]) -> Dict[str, Any]:
-    from src import analyst_walk as _aw
-
-    return _aw.feed(int(prep["limit"]))
-
-
-def _desk(ctx: Ctx) -> Dict[str, Any]:
-    """The Desk payload, built the same way the snapshot writer builds it."""
-    from src import desk as _d
-
-    return _d.build(ctx.engine)
 
 
 def _loop_snapshot(ctx: Ctx) -> Dict[str, Any]:
@@ -917,38 +759,6 @@ def _coindcx(ctx: Ctx) -> Dict[str, Any]:
             "closed_at": p.closed_at,
         })
     return {"venue": _rec.status_snapshot(), "records": rows}
-
-
-def _analyst_market(ctx: Ctx) -> Dict[str, Any]:
-    """BTC regime, altcoin breadth, session, macro-calendar readability.
-
-    Step 1 of ``docs/AI_ANALYST_SPEC_2026_11_19.md``. Pure assembly over the
-    data store; no network or Firestore read.
-    """
-    from src import analyst_snapshot
-
-    ctx.need("data_store")
-    return analyst_snapshot.market_context(ctx.engine)
-
-
-def _analyst_pair(ctx: Ctx) -> Dict[str, Any]:
-    """One pair as the analyst sees it: freshness, ATR, trend, level menu, unlocks."""
-    from src import analyst_snapshot
-
-    symbol = str(ctx.args.get("symbol") or "").upper().strip()
-    if not symbol or not symbol.isalnum():
-        return {"refused": "a single alphanumeric symbol is required",
-                "given": ctx.args.get("symbol")}
-    ctx.need("data_store")
-    return analyst_snapshot.pair_snapshot(ctx.engine, symbol)
-
-
-def _analyst_watchlist(ctx: Ctx) -> Dict[str, Any]:
-    """Pairs near a strong level, best first. A shortlist, never a signal."""
-    from src import analyst_snapshot
-
-    ctx.need("data_store")
-    return analyst_snapshot.watchlist(ctx.engine)
 
 
 def _dispatch_funnel(ctx: Ctx) -> Dict[str, Any]:
@@ -1122,64 +932,6 @@ for _e in (
           "or not, the last cycle (rows, misses by reason, declared weight) and "
           "what the SQLite file holds. Default OFF; arm after one watched cycle.",
           _deriv_recorder),
-    Entry("read.analyst_plans", "Analyst — recent plans", "read",
-          "The last few plans the hourly analyst submitted: each setup accepted "
-          "or rejected with its named reason, the resolved entry/stop/targets, "
-          "and rejection totals by reason. Read-only.",
-          _analyst_plans, offload=_analyst_plans_read),
-    Entry("read.analyst_scan", "Analyst — whole-universe scan", "read",
-          "One compact row per universe pair: price, change 1h/4h/24h/7d, 1h-ATR %, "
-          "24h volume surge, position in the 7-day range, funding and 24h OI change. "
-          "The analyst's own triage of every coin. Read-only.",
-          _analyst_scan),
-    Entry("read.analyst_chart", "Analyst — raw chart", "read",
-          "Closed OHLCV bars with taker-buy share for one pair (args: symbol, tf "
-          "15m/1h/4h/1d, bars <= 300) plus 48h of hourly OI, funding and premium. "
-          "No indicators: the structure read is the analyst's. Read-only.",
-          _analyst_chart),
-    Entry("read.analyst_flow", "Analyst — pair order flow", "read",
-          "Who is trading one pair (arg: symbol): recent long/short liquidations "
-          "and clusters, a buy/sell volume-by-price ladder from the tick footprint "
-          "(40 pairs), 15m CVD changes, live book depth and imbalance (40 pairs), "
-          "volume profile and funding/OI. Each block says whether it could be read. "
-          "Read-only.",
-          _analyst_flow),
-    Entry("read.analyst_book", "Analyst — pair book", "read",
-          "The analyst's memory of one coin (arg: symbol): every level it marked and "
-          "how price treated it (respected / broke / swept and reclaimed / untested), "
-          "its own earlier notes labelled as hypotheses, and its last setups there. "
-          "Read-only.",
-          _analyst_book, offload=_analyst_book_read),
-    Entry("read.analyst_profile", "Analyst — pair profile", "read",
-          "How one coin behaves (arg: symbol), from stored candles: beta and "
-          "correlation to BTC (1h, 4h, split on BTC up and down bars, last 48h), "
-          "volatility percentile and wick share, trending vs mean-reverting, "
-          "breakout follow-through, returns by BTC regime, liquidity, funding/OI "
-          "context and unlocks. Every figure carries its n. Read-only.",
-          _analyst_profile),
-    Entry("read.analyst_chart_image", "Analyst — rendered chart", "read",
-          "The same closed bars as the raw chart, drawn as a candlestick PNG with "
-          "volume (args: symbol, tf 15m/1h/4h/1d, bars 20-200, optional levels to "
-          "draw, at most 10). Rendered in a worker thread. Read-only.",
-          _analyst_chart_image, offload=_render_chart_image),
-    Entry("read.analyst_outcomes", "Analyst — plan outcomes (dark)", "read",
-          "Every accepted setup walked forward on 5m bars, per arm (analyst limit, "
-          "plan tranches, market at submit, no trade): n, win rate, average net of "
-          "a 0.07% round trip, with and without the top 1%. Realized per setup "
-          "posted: an unfilled limit earns 0.00%. Split by setup type and by bias. "
-          "Read n first.",
-          _analyst_outcomes, offload=_analyst_outcomes_read),
-    Entry("read.analyst_feed", "Analyst — signal feed (dark)", "read",
-          "Every accepted analyst setup as a signal: symbol, side, entry/stop/"
-          "targets, scenario and p_target, its state (pending, active, TP hit, SL "
-          "hit, time exit, not filled) and net PnL from the dark walk, with the "
-          "market and fixed-rule arms beside it (arg: limit <= 300). Ops-only; "
-          "reaches no subscriber or order. Read-only.",
-          _analyst_feed, offload=_analyst_feed_read),
-    Entry("read.desk", "Desk — what the app's Desk tab reads", "read",
-          "The analyst desk exactly as GET /api/desk serves it: latest brief and "
-          "its freshness, BTC context, the plan log, setups with their walk state, "
-          "and the forward-measured record. Display only. Read-only.", _desk),
     Entry("read.diag_timing", "Diag channel timing + loop stalls", "read",
           "Every diag request since boot, per entry: queue wait, time holding the "
           "event loop, total run time, and how many answered after the API had "
@@ -1206,22 +958,6 @@ for _e in (
           "their stop state and last error. Read `sl_resting` on every live "
           "row first: false on a filled position is the naked-stop fault.",
           _coindcx),
-    Entry("read.analyst_market", "Analyst — market context", "read",
-          "What the hourly AI analyst reads first: BTC regime per timeframe, 7d "
-          "altcoin breadth vs BTC (n and misses counted), UTC session, and "
-          "whether the macro calendar is readable — it is not wired yet, and "
-          "says so rather than reporting 'no events'. Read-only; plans nothing.",
-          _analyst_market),
-    Entry("read.analyst_pair", "Analyst — one pair", "read",
-          "One pair as the analyst sees it: bar freshness, ATR, trend per "
-          "timeframe, 7d strength vs BTC, value-area position, unlocks in the "
-          "veto window, and the scored level menu (ids the plan will cite). "
-          "The score weights are a v1 config, not evidence.",
-          _analyst_pair, needs=["symbol"]),
-    Entry("read.analyst_watchlist", "Analyst — watchlist", "read",
-          "Pairs within 1.5 x 1h-ATR of a level scoring >= 60, best first, with "
-          "refusals counted by reason. A shortlist for the analyst, never a "
-          "signal.", _analyst_watchlist),
     Entry("read.dispatch_funnel", "Signal → order funnel", "read",
           "Per delivered signal, how many users got an order placed, how "
           "many were rejected and how many were skipped before the order "
@@ -1332,13 +1068,6 @@ def _reseed_symbol(ctx: Ctx) -> Dict[str, Any]:
 
 
 for _e in (
-    Entry("action.analyst_submit_plan", "Analyst — submit plan", "action",
-          "Validate a plan of level-id setups against the current menu and "
-          "record it. Takes args.plan (JSON) and args.source.",
-          _analyst_submit_plan,
-          effect=("Appends one plan and its setups to data/analyst_plans_v1.sqlite. "
-                  "Nothing reaches a subscriber, the signal queue or an order; "
-                  "at most 6 plans an hour.")),
     Entry("action.flush_ledgers", "Flush measurement ledgers", "action",
           "Force every measurement ledger to persist what it holds in memory.",
           _flush_ledgers,

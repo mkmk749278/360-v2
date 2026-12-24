@@ -1697,26 +1697,22 @@ STRUCTURAL_VETO_MEASURE: bool = _safe_bool("STRUCTURAL_VETO_MEASURE", "true")
 # "build shorts system, make it live in ops, not for users"). Runtime switch:
 # ops Control → Tunables → Measurement → unlock_short_lane_enabled.
 UNLOCK_SHORT_LANE_ENABLED: bool = _safe_bool("UNLOCK_SHORT_LANE_ENABLED", "true")
-#: Hourly derivatives recorder (src/derivatives_recorder.py, analyst spec step 2).
+#: Hourly derivatives recorder (src/derivatives_recorder.py).
 #: DEFAULT OFF per the background-loop rule; the owner arms it from ops after
 #: one watched cycle. Weight per hour: 10 + one per symbol.
 DERIV_RECORDER_ENABLED: bool = _safe_bool("DERIV_RECORDER_ENABLED", "false")
 #: BRPOP consumer for the diag-catalog channel (src/diag_consumer.py). Answers
-#: ops-console / analyst-MCP requests immediately instead of on the writer's
+#: ops-console requests immediately instead of on the writer's
 #: ~15s cycle. false = writer drain only (the old latency). No vendor or
 #: Firestore calls of its own; inert while the queue is empty.
 DIAG_CONSUMER_ENABLED: bool = _safe_bool("DIAG_CONSUMER_ENABLED", "true")
 #: Diag requests the consumer serves at once (2026-12-05). Served one at a
-#: time, a ~14s read (read.analyst_outcomes) at the head of the queue made
+#: time, one ~14s read at the head of the queue made
 #: every request behind it miss the API's 25s poll. Each entry's ``fn`` still
 #: runs on the loop one at a time (it is synchronous); only offloaded
 #: worker-thread parts overlap. Small on purpose: these are reads, and a
 #: flood must not fan out into the executor.
 DIAG_CONSUMER_CONCURRENCY: int = _safe_int("DIAG_CONSUMER_CONCURRENCY", "4")
-#: Dark forward walk of accepted analyst setups (src/analyst_walk.py, spec
-#: step 4). Measurement flag, default ON: local candles + the local analyst
-#: SQLite only, no vendor or Firestore call, reaches no subscriber or order.
-ANALYST_WALK_ENABLED: bool = _safe_bool("ANALYST_WALK_ENABLED", "true")
 #: Taker-ratio calls per cycle at most (the Tier-1 set is ~75).
 DERIV_RECORDER_MAX_SYMBOLS: int = _safe_int("DERIV_RECORDER_MAX_SYMBOLS", "100")
 
@@ -4757,13 +4753,6 @@ FCM_TOPIC_PROXY_MAX_PER_MIN: int = _safe_int("FCM_TOPIC_PROXY_MAX_PER_MIN", "12"
 # release, which is a different guarantee from dark-first and a weaker one; it
 # is named here so nobody later reads it as the latter.
 TRACK_RECORD_PUBLIC_ENABLED: bool = _safe_bool("TRACK_RECORD_PUBLIC_ENABLED", "true")
-
-# ---------------------------------------------------------------------------
-# The Desk (Lumin 2.0, 2026-11-26) — src/desk.py, GET /api/desk.
-# Serves the hourly analyst's brief and its forward-measured setups to the app.
-# Display only: no score, dispatch, exit or order reads it, so this is a
-# kill switch for a subscriber-facing surface, not a dark-first money flag.
-DESK_API_ENABLED: bool = _safe_bool("DESK_API_ENABLED", "true")
 
 # ---------------------------------------------------------------------------
 # Live-signal paywall (owner, 2026-09-25) — src/api/signal_access.py

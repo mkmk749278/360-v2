@@ -1,7 +1,7 @@
-"""Hourly derivatives recorder — step 2 of the AI analyst spec (2026-11-19).
+"""Hourly derivatives recorder (2026-11-19).
 
 Binance keeps only ~30 days of open-interest, long/short and taker-ratio
-history, so the analyst's crowding context cannot be back-filled later. This
+history, so a crowding study cannot be back-filled later. This
 records our own copy, one row per (hour, Tier-1 symbol), to SQLite:
 
 * **open interest, coin-denominated** — read from the in-process
