@@ -343,5 +343,6 @@ class TestChaseGate:
         assert scanner._suppression_counters["dispatch_chase:MEAN_REVERT"] == 0
 
 
-def test_the_shipped_chase_budget_is_the_measured_one():
-    assert config.DISPATCH_STALENESS_V2_TOWARD_TP_MAX_FRAC == pytest.approx(0.10)
+def test_the_shipped_chase_budget():
+    """Owner, 2026-12-24: the 0.10 tightening rested on averaged-down trades."""
+    assert config.DISPATCH_STALENESS_V2_TOWARD_TP_MAX_FRAC == pytest.approx(0.35)

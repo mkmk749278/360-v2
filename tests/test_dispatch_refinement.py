@@ -38,7 +38,8 @@ def _sig(setup="QUIET_COMPRESSION_BREAK", side="LONG", *, entry=100.0,
     return s
 
 
-def test_tp_room_rejects_a_near_target_on_an_enforced_path():
+def test_tp_room_rejects_a_near_target_when_ops_enforces_it(_fresh):
+    _fresh["refine_tp_room_mode"] = "enforce"
     v = dr.evaluate(_sig(tp_dist=1.2))           # ratio 1.2 < 1.6
     assert v.reject is not None and v.reject.key == "tp_room"
 
@@ -86,7 +87,7 @@ def test_an_ops_switch_moves_a_rule_to_shadow(_fresh):
 def test_a_stored_mode_outside_the_choices_is_refused_not_served(_fresh):
     _fresh["refine_tp_room_mode"] = "ENFORCE!"
     v = dr.evaluate(_sig(tp_dist=1.0))
-    assert v.reject is not None          # fell back to the default, enforce
+    assert v.reject is None and v.flags == ("tp_room",)  # the default, shadow
     rule = {r["key"]: r for r in dr.snapshot()["rules"]}["tp_room"]
     assert rule["counters"]["bad_mode"] >= 1
 
@@ -97,7 +98,8 @@ def test_off_evaluates_nothing(_fresh):
     assert v.reject is None and v.flags == ()
 
 
-def test_the_blast_radius_cap_degrades_to_shadow_and_says_so():
+def test_the_blast_radius_cap_degrades_to_shadow_and_says_so(_fresh):
+    _fresh["refine_tp_room_mode"] = "enforce"
     rejects = 0
     for _ in range(dr.CAP_WINDOW):
         if dr.evaluate(_sig(tp_dist=1.0)).reject is not None:
@@ -131,9 +133,8 @@ def test_every_rule_has_a_valid_default_and_a_tunable():
         t = reg[r.tunable_key]
         assert t.choices == dr.MODES and t.default == r.default_mode
     enforcing = {r.key for r in dr.RULES if r.default_mode == dr.MODE_ENFORCE}
-    # Only the rule whose evidence held at the fill ships live; the rest are
-    # hypotheses until their outcome table says otherwise.
-    assert enforcing == {"tp_room"}
+    # None: tp_room's evidence was averaged-down trades, withdrawn 2026-12-24.
+    assert enforcing == set()
 
 
 def test_refine_flags_survive_the_real_serializer(tmp_path):
@@ -213,6 +214,7 @@ def test_the_diag_entry_runs_against_a_real_tracker(tmp_path):
     assert out["ok"], out
     res = out["result"]
     assert res["chase_gate"]["rejected_by_setup"] == {"MEAN_REVERT": 2}
+    assert res["chase_gate"]["max_frac_in_force"] == pytest.approx(0.35)
     assert res["chase_gate"]["evaluated"] == 1
     rules = {r["key"]: r for r in res["rules"]}
     assert rules["tp_room"]["enqueue_rejected_by_setup"] == {"QUIET_COMPRESSION_BREAK": 1}

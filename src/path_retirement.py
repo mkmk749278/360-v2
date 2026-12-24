@@ -79,6 +79,8 @@ DEFAULT_RETIRED: Tuple[Tuple[str, str], ...] = (
     ("MOVER_TREND_PULLBACK", "SHORT"),
     ("VOLUME_SURGE_BREAKOUT", ANY_SIDE),
     ("MOVER_AVWAP_SCALP", "SHORT"),
+    # 2026-12-24: -0.51%/trade at one entry [-0.87, -0.14], n 133, both halves.
+    ("FAILED_AUCTION_RECLAIM", "SHORT"),
 )
 
 #: Master switch. Default **ON**, unlike most money-path flags in this repo,

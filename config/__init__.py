@@ -1120,6 +1120,15 @@ MOVER_PROMOTION_MAX_PAIRS: int = _safe_int("MOVER_PROMOTION_MAX_PAIRS", "30")
 # so it changes which signals emit.
 MOVER_RETENTION_ENFORCE: bool = _safe_bool("MOVER_RETENTION_ENFORCE", "false")
 
+# ---- Averaging down in the signal record (2026-12-24, owner: off) -------- #
+# ``src/dca.py`` adds a second entry to a losing signal and rewrites its entry,
+# stop distance and TP1. No user's position does that, so the published result
+# was not one a subscriber could get (+0.12% a trade against -0.12% at one entry,
+# 4,441 signals). OFF: a signal keeps the levels it was sent with, in the feed,
+# the closed record and the paper books. A signal already averaged when this
+# ships closes as it was.
+SIGNAL_AVERAGING_ENABLED: bool = _safe_bool("SIGNAL_AVERAGING_ENABLED", "false")
+
 # ---- Path retirement (2026-08-13) --------------------------------------- #
 # Stop DELIVERING a (setup_class, side) that the delivered book measures as a
 # loser, while the dark lane keeps measuring it. Default ON: the owner signed
@@ -1130,7 +1139,8 @@ PATH_RETIREMENT_ENABLED: bool = _safe_bool("PATH_RETIREMENT_ENABLED", "true")
 # Comma-separated SETUP:SIDE. Empty retires nothing — a real value, not unset.
 RETIRED_PATHS: str = os.getenv(
     "RETIRED_PATHS",
-    "MOVER_TREND_PULLBACK:SHORT,VOLUME_SURGE_BREAKOUT:*,MOVER_AVWAP_SCALP:SHORT",
+    "MOVER_TREND_PULLBACK:SHORT,VOLUME_SURGE_BREAKOUT:*,MOVER_AVWAP_SCALP:SHORT,"
+    "FAILED_AUCTION_RECLAIM:SHORT",
 ).strip()
 #: Re-seed a promoted mover's candles when its 1m data is older than this many
 #: seconds (2026-07-10).  Promoted movers sit outside the WS kline subscription
@@ -1543,18 +1553,14 @@ DISPATCH_STALENESS_V2_TOWARD_SL_MAX_FRAC: float = _safe_float(
     "DISPATCH_STALENESS_V2_TOWARD_SL_MAX_FRAC", "0.40"
 )
 #: Max favourable drift toward TP1, as a fraction of the entry→TP1 distance.
-#: Was 0.35 until 2026-12-10. Re-scored at the user's FILL (entry_fidelity,
-#: break-even at the fill), 2026-09 → 12-09, the closed book split cleanly on
-#: this quantity: drift under 0.10 of TP1 +0.15%/trade (n 2,350, day CI
-#: +0.03..+0.28), 0.10 or more −0.49% (n 1,075, CI −0.71..−0.28); the same
-#: split in absolute terms (0.15%) held in every month Sep–Dec and in both
-#: halves. Owner signed off live, 2026-12-10. The 2026-09-07 tape study found
-#: the opposite on Aug 7–Sep 6 (~600 rows) — see ACTIVE_CONTEXT 2026-12-10;
-#: chase rejections are stamped in the suppression audit as `dispatch_chase`,
-#: anchored at the price a user could have filled, so the gate keeps earning
-#: its place on forward data.
+#: 0.35, then 0.10 from 2026-12-10, and back to 0.35 on 2026-12-24 (owner). The
+#: tightening rested on averaged-down trades: the record's entry was the average,
+#: so the averaging read as price running before the fill. Replayed from the
+#: levels sent, the 0.10–0.35 band did no worse than what the gate kept
+#: (docs/SIGNALS_RESEARCH_2026_12_24.md). Refusals are stamped `dispatch_chase`
+#: in the suppression audit, anchored at the price a user could have filled.
 DISPATCH_STALENESS_V2_TOWARD_TP_MAX_FRAC: float = _safe_float(
-    "DISPATCH_STALENESS_V2_TOWARD_TP_MAX_FRAC", "0.10"
+    "DISPATCH_STALENESS_V2_TOWARD_TP_MAX_FRAC", "0.35"
 )
 
 # ── Dispatch refinement — per-path rules at the enqueue choke point (2026-12-10)
@@ -1691,26 +1697,22 @@ STRUCTURAL_VETO_MEASURE: bool = _safe_bool("STRUCTURAL_VETO_MEASURE", "true")
 # "build shorts system, make it live in ops, not for users"). Runtime switch:
 # ops Control → Tunables → Measurement → unlock_short_lane_enabled.
 UNLOCK_SHORT_LANE_ENABLED: bool = _safe_bool("UNLOCK_SHORT_LANE_ENABLED", "true")
-#: Hourly derivatives recorder (src/derivatives_recorder.py, analyst spec step 2).
+#: Hourly derivatives recorder (src/derivatives_recorder.py).
 #: DEFAULT OFF per the background-loop rule; the owner arms it from ops after
 #: one watched cycle. Weight per hour: 10 + one per symbol.
 DERIV_RECORDER_ENABLED: bool = _safe_bool("DERIV_RECORDER_ENABLED", "false")
 #: BRPOP consumer for the diag-catalog channel (src/diag_consumer.py). Answers
-#: ops-console / analyst-MCP requests immediately instead of on the writer's
+#: ops-console requests immediately instead of on the writer's
 #: ~15s cycle. false = writer drain only (the old latency). No vendor or
 #: Firestore calls of its own; inert while the queue is empty.
 DIAG_CONSUMER_ENABLED: bool = _safe_bool("DIAG_CONSUMER_ENABLED", "true")
 #: Diag requests the consumer serves at once (2026-12-05). Served one at a
-#: time, a ~14s read (read.analyst_outcomes) at the head of the queue made
+#: time, one ~14s read at the head of the queue made
 #: every request behind it miss the API's 25s poll. Each entry's ``fn`` still
 #: runs on the loop one at a time (it is synchronous); only offloaded
 #: worker-thread parts overlap. Small on purpose: these are reads, and a
 #: flood must not fan out into the executor.
 DIAG_CONSUMER_CONCURRENCY: int = _safe_int("DIAG_CONSUMER_CONCURRENCY", "4")
-#: Dark forward walk of accepted analyst setups (src/analyst_walk.py, spec
-#: step 4). Measurement flag, default ON: local candles + the local analyst
-#: SQLite only, no vendor or Firestore call, reaches no subscriber or order.
-ANALYST_WALK_ENABLED: bool = _safe_bool("ANALYST_WALK_ENABLED", "true")
 #: Taker-ratio calls per cycle at most (the Tier-1 set is ~75).
 DERIV_RECORDER_MAX_SYMBOLS: int = _safe_int("DERIV_RECORDER_MAX_SYMBOLS", "100")
 
@@ -4751,13 +4753,6 @@ FCM_TOPIC_PROXY_MAX_PER_MIN: int = _safe_int("FCM_TOPIC_PROXY_MAX_PER_MIN", "12"
 # release, which is a different guarantee from dark-first and a weaker one; it
 # is named here so nobody later reads it as the latter.
 TRACK_RECORD_PUBLIC_ENABLED: bool = _safe_bool("TRACK_RECORD_PUBLIC_ENABLED", "true")
-
-# ---------------------------------------------------------------------------
-# The Desk (Lumin 2.0, 2026-11-26) — src/desk.py, GET /api/desk.
-# Serves the hourly analyst's brief and its forward-measured setups to the app.
-# Display only: no score, dispatch, exit or order reads it, so this is a
-# kill switch for a subscriber-facing surface, not a dark-first money flag.
-DESK_API_ENABLED: bool = _safe_bool("DESK_API_ENABLED", "true")
 
 # ---------------------------------------------------------------------------
 # Live-signal paywall (owner, 2026-09-25) — src/api/signal_access.py

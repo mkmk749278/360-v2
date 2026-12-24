@@ -52,6 +52,7 @@ from config import (
     PRE_TP_MIN_AGE_SEC,
     PRE_TP_SETUP_BLACKLIST,
     TRAILING_ATR_MULTIPLIER,
+    SIGNAL_AVERAGING_ENABLED,
 )
 from src.btc_direction import check_btc_direction_gate
 from src.channels.base import TERMINAL_STATUSES, Signal, TrailingStopState
@@ -2433,7 +2434,11 @@ class TradeMonitor:
                 log.debug("TradeObserver.observe_trade failed (non-critical): {}", exc)
 
         # DCA (Double Entry) check — only on ACTIVE signals before TP1 is hit
-        if sig.status == "ACTIVE" and not sig.entry_2_filled:
+        if (
+            SIGNAL_AVERAGING_ENABLED
+            and sig.status == "ACTIVE"
+            and not sig.entry_2_filled
+        ):
             chan_cfg = next(
                 (c for c in ALL_CHANNELS if c.name == sig.channel), None
             )

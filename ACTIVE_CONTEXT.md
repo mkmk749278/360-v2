@@ -11,12 +11,6 @@
   The host itself rebooted (its uptime was under 6 h at the engine's boot, see the
   stock-perp entry below). Why it went down is not in the repo: check the
   provider's console and `last -x`.
-- **Decisions waiting on the owner** (docs/SIGNALS_RESEARCH_2026_12_24.md): chase
-  gate back to 0.35, FAR SHORT to dark, averaging down in the record, `tp_room` to
-  shadow. None applied.
-- **The AI analyst is dropped (owner, 24 Dec), but its last plan is still served**
-  by `read.desk` to the app's Desk, ~13 days old and marked stale. Remove the
-  Desk's analyst part, the hourly walk and the ops pages once the owner confirms.
 - Issue #1131 (liveness): sar_ledger_candles, sar_alignment_crosscheck,
   edge_reconciliation, mean_revert / range_fade emission, dark_resolution, and
   entry_quality over its rejection cap (`cvd_aligned` spends it).
@@ -25,6 +19,24 @@
 - Delivered rings FULL (2000) in structural_veto, structural_snap and entry_features.
 - `shipped_sl_distance_pct` is stamped before the min-distance clamp, so it can
   understate the stop (TOWNSUSDT: 3.0% recorded, 4.92% shipped).
+
+## 2026-12-24 — four signal decisions live (owner: "approve all five")
+
+Chase limit 0.10 → 0.35 · FAR SHORT retired to dark · averaging down off
+(`SIGNAL_AVERAGING_ENABLED=false`; signals keep the levels sent, in the feed, the
+record and paper books) · `tp_room` shadow. Expect more signals (the gate refused
+about a fifth of what it judged), the published average to fall towards the
+one-entry figure, and TP1 / stop hits at the original levels. Records before and
+after are not comparable on entry or TP1; split on `averaged`. Judge after two
+weeks. Revert: the two ops tunables, the routing page, or the env flag.
+
+## 2026-12-24 — the AI analyst is removed (owner)
+
+Engine modules, walk loop, cadence probe, 14 diagnostic entries and the desk
+snapshot are deleted; `GET /api/desk` answers `disabled`, on which installed apps
+hide the card. Ops pages and the `/mcp` door go in the ops PR, the card in the app
+PR. The ledger file stays on the VPS, unread. matplotlib / mplfinance dropped:
+the analyst's chart images were their only user.
 
 ## 2026-12-24 — stock perps reached the feed after the 21 Dec reboot; fixed
 

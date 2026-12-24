@@ -177,7 +177,6 @@ def _build_registry() -> Dict[str, Tunable]:
         DERIV_RECORDER_ENABLED,
         STALE_TF_REFUSE_ENABLED,
         TRACK_RECORD_PUBLIC_ENABLED,
-        DESK_API_ENABLED,
         SIGNALS_PAYWALL_START,
         TUNED_VARIANTS_ENABLED,
         LOSS_STREAK_CAP_HOURS,
@@ -1522,7 +1521,9 @@ def _build_registry() -> Dict[str, Tunable]:
                 "+0.739% in the same window); and VOLUME_SURGE_BREAKOUT "
                 "(0 wins in 11 across 11 distinct symbols, p=0.0096). "
                 "MOVER_AVWAP_SCALP SHORT added 2026-09-24 by the owner "
-                "(tape-priced -0.640%/trade, CI [-1.155,-0.143], n=65)."
+                "(tape-priced -0.640%/trade, CI [-1.155,-0.143], n=65). "
+                "FAILED_AUCTION_RECLAIM SHORT added 2026-12-24 by the owner "
+                "(-0.51%/trade, CI [-0.87,-0.14], n=133)."
             ),
             type="str",
             default=RETIRED_PATHS,
@@ -1779,21 +1780,6 @@ def _build_registry() -> Dict[str, Tunable]:
             ),
             type="bool",
             default=TRACK_RECORD_PUBLIC_ENABLED,
-            category="Measurement",
-        ),
-        Tunable(
-            key="desk_api_enabled",
-            label="Desk in the app (analyst brief + setups)",
-            description=(
-                "Serve GET /api/desk, which the Lumin 2.0 Desk and Setups tabs "
-                "render: the hourly analyst's latest brief, the engine's BTC "
-                "context and the analyst's setups with their forward-measured "
-                "outcomes (a dark walk, not fills). Display only: it changes no "
-                "score, dispatch, exit or order. OFF -> the endpoint answers "
-                "state='disabled' and the app hides the desk."
-            ),
-            type="bool",
-            default=DESK_API_ENABLED,
             category="Measurement",
         ),
         Tunable(

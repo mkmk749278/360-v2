@@ -75,7 +75,7 @@ def _make_scanner_for_lifecycle() -> Scanner:
 def _make_signal(
     *,
     symbol: str = "BTCUSDT",
-    setup_class: str = "FAILED_AUCTION_RECLAIM",
+    setup_class: str = "LIQUIDITY_SWEEP_REVERSAL",
     direction: Direction = Direction.SHORT,
     entry: float = 100.0,
     stop_loss: float = 101.0,
@@ -111,7 +111,7 @@ class TestDispatchCooldown:
         ok = await scanner._enqueue_signal(sig)
         assert ok is True
         # Cooldown stamped after success.
-        key = ("BTCUSDT", "FAILED_AUCTION_RECLAIM", "SHORT")
+        key = ("BTCUSDT", "LIQUIDITY_SWEEP_REVERSAL", "SHORT")
         assert key in scanner._dispatch_cooldown
 
     @pytest.mark.asyncio
@@ -171,7 +171,7 @@ class TestDispatchCooldown:
         scanner = _make_scanner_for_lifecycle()
         await scanner._enqueue_signal(_make_signal())
         # Forge expiry (1801s ago).
-        key = ("BTCUSDT", "FAILED_AUCTION_RECLAIM", "SHORT")
+        key = ("BTCUSDT", "LIQUIDITY_SWEEP_REVERSAL", "SHORT")
         scanner._dispatch_cooldown[key] = time.time() - 1801.0
         ok = await scanner._enqueue_signal(_make_signal())
         assert ok is True
@@ -269,14 +269,14 @@ class TestEntryStaleness:
     async def test_a_move_toward_tp1_past_the_chase_budget_is_refused(
         self, monkeypatch, _real_staleness_check
     ):
-        """2026-12-10: 0.2% already travelled toward a 1.2%-away TP1 (0.17)."""
+        """0.6% already travelled toward a 1.6%-away TP1 (0.38, limit 0.35)."""
         monkeypatch.setattr(_scanner_mod, "DISPATCH_COOLDOWN_SEC", 0.0)
         scanner = _make_scanner_for_lifecycle()
         _seed_data_store_close(scanner, "BTCUSDT", 100.0)
-        ok = await scanner._enqueue_signal(_make_signal(entry=100.2))
+        ok = await scanner._enqueue_signal(_make_signal(entry=100.6, stop_loss=101.6))
         assert ok is False
         assert scanner._suppression_counters[
-            "dispatch_chase:FAILED_AUCTION_RECLAIM"
+            "dispatch_chase:LIQUIDITY_SWEEP_REVERSAL"
         ] == 1
 
     @pytest.mark.asyncio
