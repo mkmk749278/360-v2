@@ -225,13 +225,13 @@ def duplicate_outcome(existing: "_pos.CoinDCXPosition") -> Dict[str, Any]:
         return _outcome(
             "rejected", "AlreadyActive",
             "Your earlier order for this signal is still being confirmed with "
-            "CoinDCX. Check the Trade tab in a minute — do not place it again.",
+            "CoinDCX. Check your open positions in a minute — do not place it again.",
         )
     if st in (_pos.OPEN, _pos.CLOSING):
         return _outcome(
             "rejected", "AlreadyActive",
-            "This signal is already open on your CoinDCX account — see the "
-            "Trade tab.",
+            "This signal is already open on your CoinDCX account — see "
+            "your open positions.",
         )
     if st == _pos.CLOSED:
         return _outcome(
