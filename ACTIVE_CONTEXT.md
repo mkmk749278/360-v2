@@ -29,6 +29,21 @@ SHORT → Divert to dark, and check the row does not read CONFLICT. Verify with
 `read.path_scorecard` → `already_retired`. The chase limit (0.35) and `tp_room`
 (shadow) did take effect.
 
+## OPEN 2026-12-24 — FAR cannot be refined: no edge over random timing
+
+Owner: "simply diverting or off is not the solution, we need to refine to get
+positive results." Tested on three years of Binance candles
+(`docs/FAR_RESEARCH_2026_12_24.md`): FAR on both sides equals a random-time entry
+minus fees, and none of the declared refinements fixes it. The best variant (1h
+failed break of the 24h high, short) lost in 2024. On the delivered book the entry
+minute adds nothing measurable either; MVRTP long may pick better coins
+(+0.27 [−0.02, +0.56]).
+
+- **Owner decision pending:** retire FAR LONG too.
+- **Next:** run MVRTP long through the same three-year, random-time test.
+- Unlock-short lane: 69 closed, +8.9% with a 20% stop, but about zero once hedged
+  against alts. Keep measuring, do not promote.
+
 ## OPEN 2026-12-24 — auto on/off for strategies: measured, not armed
 
 Owner: "FAR at what time it's doing better; that time it enables, other than that
@@ -54,8 +69,8 @@ the owner, a margin around zero, and a rule for judging an OFF path on dark rows
 
 Owner said yes to both. Confidence (rank correlation with result 0.03 over 4,441
 signals) and setup grade now show only in the signal's detail sheet, with the
-explanation. "AI-powered" on the welcome screen and "AI crypto trading signals" in
-the invite text were not part of that yes and are unchanged.
+explanation. The owner then approved removing the last "AI" wording (welcome
+screen, invite text): lumin-app #182, merged.
 
 ## 2026-12-24 — app refinements (lumin-app #180)
 
