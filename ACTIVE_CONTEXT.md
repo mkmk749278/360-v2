@@ -20,6 +20,26 @@
 - `shipped_sl_distance_pct` is stamped before the min-distance clamp, so it can
   understate the stop (TOWNSUSDT: 3.0% recorded, 4.92% shipped).
 
+## OPEN 2026-12-24 — for the owner: the confidence number does not predict results
+
+One entry at the user's fill, net, 4,441 signals (7 Sep–22 Dec): rank correlation
+of confidence with result **0.03**; every band's day-clustered 95% interval
+reaches zero or below (65–70 −0.17%, 70–75 −0.14%, 75–80 −0.17%, 80–85 −0.04%,
+85+ +0.08% [−0.23, +0.42], n=420). It is the largest badge on every app signal
+card, beside "Setup grade". Options: shrink it to a detail-sheet row (recommended),
+or keep it. Not changed: it is what subscribers see. The welcome screen's
+"AI analysts" chip and the "AI agents" roster describe rule-based setups; same
+question.
+
+## 2026-12-24 — app refinements (lumin-app #180)
+
+Analyst card removed; 24 directions named tabs renamed in November or a deleted
+screen (guard: `test/nav_copy_test.dart`); losses printed `$-0.07`; closed cards
+too faint; welcome example cut off. Engine refusals no longer name an app tab,
+because installed versions disagree on the names. Next, still in
+`LUMIN_2_PLAN.md`: price ladder on signal cards, chart level cap, `Executed |
+Skipped` history with a fix button, methodology screen.
+
 ## 2026-12-24 — four signal decisions live (owner: "approve all five")
 
 Chase limit 0.10 → 0.35 · FAR SHORT retired to dark · averaging down off

@@ -238,6 +238,6 @@ def register(
             "signal_id": signal_id,
             "detail": (
                 "The engine is taking longer than usual — the result will "
-                "appear in Recent Activity on the Trade tab."
+                "appear under your trades in the Lumin app."
             ),
         }

@@ -91,3 +91,19 @@ against −0.047% for dropping nothing. Removing break-even does not help (−0.
 A value stored from ops outlives a changed default. `read.dispatch_refinement`
 shows the chase limit and rule modes in force; `read.path_scorecard` shows the
 retired list.
+
+## Addendum: confidence
+
+Same 4,441 signals, one entry at the user's fill, net of 0.07%, intervals
+clustered by day.
+
+| Confidence | n | Average | 95% interval | Win |
+|---|---|---|---|---|
+| 65–70 | 1,037 | −0.17% | −0.35 to 0.00 | 26% |
+| 70–75 | 1,207 | −0.14% | −0.31 to +0.04 | 29% |
+| 75–80 | 1,070 | −0.17% | −0.34 to 0.00 | 30% |
+| 80–85 | 707 | −0.04% | −0.27 to +0.18 | 29% |
+| 85+ | 420 | +0.08% | −0.23 to +0.42 | 33% |
+
+Rank correlation 0.03. The top band looks best, but its interval spans zero, so
+this does not support raising the minimum confidence.

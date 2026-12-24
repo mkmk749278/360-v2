@@ -270,4 +270,4 @@ def test_isolated_mode_poll_timeout_returns_queued() -> None:
     assert r.status_code == 200
     body = r.json()
     assert body["outcome"] == "queued"
-    assert "Recent Activity" in body["detail"]
+    assert "your trades" in body["detail"]
