@@ -28,6 +28,17 @@ it, and a guest session cannot write it. Owner: ops Control → Routing → "Ado
 signed-off default" (it only diverts, restores nothing). Verify with
 `read.path_scorecard` → `already_retired`.
 
+## OPEN 2026-12-24 — no strategy beats its fees over three years
+
+All paths replayed with the engine's own code (`docs/ALL_PATHS_RESEARCH_2026_12_24.md`).
+None is clearly above zero net, and 9,540 filter/exit combinations plus a combined model do not
+fix one. Do not re-run filter searches on these entries.
+
+- **Owner decision pending:** `QUIET_COMPRESSION_BREAK` LONG and `MOVER_AVWAP_SCALP`
+  LONG to dark (both lose in the replay and on the delivered book).
+- **Next, if the owner agrees:** a full test of the two weekly basket leads (calm
+  against wild coins; 28-day winners against losers), then a dark lane.
+
 ## OPEN 2026-12-24 — FAR cannot be refined: no edge over random timing
 
 Owner: "simply diverting or off is not the solution, we need to refine to get
@@ -38,8 +49,6 @@ failed break of the 24h high, short) lost in 2024. On the delivered book the ent
 minute adds nothing measurable either; MVRTP long may pick better coins
 (+0.27 [−0.02, +0.56]).
 
-- **Owner decision pending:** retire FAR LONG too.
-- **Next:** run MVRTP long through the same three-year, random-time test.
 - Unlock-short lane: 69 closed, +8.9% with a 20% stop, but about zero once hedged
   against alts. Keep measuring, do not promote.
 

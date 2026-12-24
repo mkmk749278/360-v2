@@ -2826,6 +2826,13 @@ python -m src.main
   on the signal: hours before a breakout trigger sit inside the move that made it,
   and that error alone made a dead idea look +1.0% a trade.
 
+- **An edge that dies when you enter one bar later is look-ahead until proven
+  otherwise.** On 2026-12-24 the three-year replay showed MVRTP LONG +0.26% over
+  random, positive in all three years, with every interval clear of zero. The harness
+  reopened at the start of the bar in which the previous trade closed. Significance
+  and year-by-year stability cannot catch that. A one-bar delay and an independent
+  rebuild of the rule did (`docs/ALL_PATHS_RESEARCH_2026_12_24.md`).
+
 - **`time.monotonic() - 0.0` is host uptime, not "forever ago".** A guard written
   `now - last < window` with `last` defaulting to 0 skips its first run on a box
   that has just rebooted, which is exactly when the first run matters. It works in
