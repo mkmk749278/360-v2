@@ -2801,3 +2801,25 @@ python -m src.main
   the fix. When a subsystem ships, ask: *could a guest session see its
   records?* If not, it is not observable yet.
 
+- **A field rewritten mid-trade turns a result into a "cause".** On 2026-12-10 two
+  filters went live because trades with TP1 under 1.6x the stop lost, and trades
+  "chased" before the fill lost. `dca.py` rewrites entry and TP1 when a signal goes
+  against us, and the closed record kept only the rewritten values: 624 of the 625
+  "low TP1" rows were trades already losing. Both intervals excluded zero and both
+  halves agreed, because the artefact is as stable as a real effect. **Before
+  splitting closed trades by a geometry field, join it to what was dispatched**
+  (`dispatch_log.json` in the `monitor-logs` history), and ask what writes the field
+  after entry. A rule that then never rejects anything live is the same warning.
+
+- **A measured value inside a gate name spends the audit's slots.** The suppression
+  audit holds 64 gate names; `risk_plan:rr_1_07_below_1_20` and 21 siblings took a
+  third of them, so the gates added later had no forward measurement at all, and
+  they were the ones whose PR said "the forward audit decides". A bounded map needs
+  a probe on refusal, and a new gate needs one look at its own row after deploy.
+
+- **`time.monotonic() - 0.0` is host uptime, not "forever ago".** A guard written
+  `now - last < window` with `last` defaulting to 0 skips its first run on a box
+  that has just rebooted, which is exactly when the first run matters. It works in
+  every container restart and every test, because uptime is long there. On
+  2026-12-21 it let stock perps into the paid feed. `None` is "never"; the macro
+  watchdog and the websocket alerts had already paid for the same thing.

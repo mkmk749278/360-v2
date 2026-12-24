@@ -29,6 +29,21 @@ interval and a mechanism:
 
    Each "< 1.6×" interval excludes zero and both halves agree in sign.
 
+CORRECTION 2026-12-24 — both findings above were artefacts of averaging down
+----------------------------------------------------------------------------
+``dca.py`` rewrites a losing signal's entry, stop distance and TP1 (always to
+1.5× the new stop) and the closed record kept only the rewritten values. Joined
+to the levels actually dispatched (docs/SIGNALS_RESEARCH_2026_12_24.md):
+
+* 624 of the 625 "TP1 < 1.6×" rows were averaged trades: they went against us
+  first. The ratio was a result, not a cause. At enqueue it is ≥ 1.6 on nearly
+  every candidate, so ``tp_room`` passed 78 of 78 and has never rejected.
+* The "chased" rows were largely the averaged entry read as drift. Replayed
+  from the dispatched levels, the 0.10–0.35 band the tightened gate refuses
+  read −0.09% against −0.13% for the rows it keeps.
+
+The modes are unchanged here; changing them is the owner's call.
+
 Every other split the dig turned up ships **shadow** — measured on every
 candidate, enforcing nothing, one ops switch from live. They are weaker, and
 most of the per-path leaks it found (MVRTP in a RANGING 5m regime: −0.14% →
@@ -180,17 +195,15 @@ RULES: Tuple[Rule, ...] = (
         "tp_room", "TP1 at least 1.6× the stop (QCB long, FAR both sides)",
         frozenset({(_QCB, "LONG"), (_FAR, "LONG"), (_FAR, "SHORT")}),
         _tp_room, MODE_ENFORCE,
-        "No-chase rows 2026-09→12, at fill: under 1.6× QCB L −0.58% (n90), "
-        "FAR L −0.54% (n51), FAR S −0.66% (n28); each interval excludes zero, "
-        "both halves agree. At or above: +1.02% / +0.81% / +0.05%.",
+        "WITHDRAWN 2026-12-24: the rows under 1.6× were trades the engine had "
+        "averaged down (624 of 625), so the ratio was a result of losing, not "
+        "a cause. Never rejected a live candidate.",
     ),
     Rule(
         "tp_room_qcb_short", "TP1 at least 1.6× the stop (QCB short)",
         frozenset({(_QCB, "SHORT")}),
         _tp_room, MODE_SHADOW,
-        "QCB SHORT under 1.6×: −0.15% (n127), interval includes zero and the "
-        "second half reads −0.00%. This path is the book's best; it would lose "
-        "~55% of its signals on weak evidence. Shadow.",
+        "WITHDRAWN 2026-12-24: same artefact as tp_room (averaged trades).",
     ),
     Rule(
         "far_short_15m_uptrend", "FAR short against a 15m uptrend",
@@ -427,7 +440,9 @@ def outcomes(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
             rb = rebase(entry=float(r.get("entry") or 0.0), pnl_pct=float(r.get("pnl_pct") or 0.0),
                         direction=r.get("direction"), observed_entry=r.get("first_observed_price"),
                         observation_stale=bool(r.get("first_observed_stale")),
-                        outcome_label=r.get("outcome_label"))
+                        outcome_label=r.get("outcome_label"),
+                        averaged=r.get("averaged"),
+                        first_entry_price=r.get("first_entry_price"))
             fill = (rb.rebased_be_at_fill_pct - fee) if rb.ok and rb.rebased_be_at_fill_pct is not None else None
             key = "flagged" if rule.key in str(flags).split(",") else "kept"
             groups[key].append((book, fill))

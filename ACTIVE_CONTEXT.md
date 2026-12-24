@@ -4,6 +4,52 @@
 
 ---
 
+## OPEN 2026-12-24 — needs the owner or the box
+
+- **VPS unreachable from ~18 Dec 06:00 to 21 Dec 05:21 UTC.** Workflow ssh timed
+  out, no signals on 19–20 Dec, nightly backups failed on 19, 20 and 21 Dec.
+  The host itself rebooted (its uptime was under 6 h at the engine's boot, see the
+  stock-perp entry below). Why it went down is not in the repo: check the
+  provider's console and `last -x`.
+- **Decisions waiting on the owner** (docs/SIGNALS_RESEARCH_2026_12_24.md): chase
+  gate back to 0.35, FAR SHORT to dark, averaging down in the record, `tp_room` to
+  shadow. None applied.
+- **The AI analyst is dropped (owner, 24 Dec), but its last plan is still served**
+  by `read.desk` to the app's Desk, ~13 days old and marked stale. Remove the
+  Desk's analyst part, the hourly walk and the ops pages once the owner confirms.
+- Issue #1131 (liveness): sar_ledger_candles, sar_alignment_crosscheck,
+  edge_reconciliation, mean_revert / range_fade emission, dark_resolution, and
+  entry_quality over its rejection cap (`cvd_aligned` spends it).
+- `mark_price_feed: error in main loop` still recurring (38 in the last two logs);
+  the traceback is only on the box.
+- Delivered rings FULL (2000) in structural_veto, structural_snap and entry_features.
+- `shipped_sl_distance_pct` is stamped before the min-distance clamp, so it can
+  understate the stop (TOWNSUSDT: 3.0% recorded, 4.92% shipped).
+
+## 2026-12-24 — stock perps reached the feed after the 21 Dec reboot; fixed
+
+SPY, SPCX, SKHY and BZ signals were delivered, all four stopped out. The top-75
+list was built before Binance's contract types loaded, and the self-heal for that
+case compared `time.monotonic()` with a default of 0.0, so on a host up for under
+six hours it believed it had just tried. The list stayed until the 11:22 refresh.
+Now: `None` means never tried, and every scan cycle drops anything
+`is_tradfi_perp` knows about (`core_scan_dropped:tradfi_perp`). Until the metadata
+loads the top-N path still rests on the name list alone.
+
+## 2026-12-24 — the 10 December findings are withdrawn; measurement repaired
+
+4,441 delivered signals joined to the levels actually dispatched. The record reads
++0.12%/trade; one entry at the user's fill reads **−0.12% [−0.20, −0.02]**. The gap
+is mostly `dca.py` averaging down on 38% of signals and overwriting entry and TP1,
+which no user's position does. That rewrite also produced both 10 Dec findings
+(chase, `tp_room`). Existing features do not pick winners out of sample.
+
+Shipped, measurement only: the closed record carries `averaged`,
+`first_entry_price`, `first_tp1_price`; `entry_fidelity` measures drift from the
+dispatched entry; the suppression audit folds `risk_plan:rr_<value>_below_*` into
+one gate, which frees the slots `dispatch_chase` and `refine_*` were refused; probe
+`suppression_audit_gate_slots` pages if a gate is refused again.
+
 ## OPEN 2026-12-10 — hourly liveness watch red on every run since ≥ Dec 6 (issue #1126)
 
 Four probes, each sustained 66–106 audit cycles, none caused by #1127:

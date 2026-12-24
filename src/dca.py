@@ -141,6 +141,12 @@ def recalculate_after_dca(
     old_entry = sig.entry
     old_sl = sig.stop_loss
 
+    # What was dispatched, before it is overwritten below. The closed record
+    # carries it, so a study can tell an averaged entry from the real one.
+    if not sig.entry_2_filled:
+        sig.first_entry_price = float(old_entry)
+        sig.first_tp1_price = float(sig.tp1 or 0.0)
+
     # Persist originals (only on the first DCA — guard against double-call)
     if sig.original_entry == 0.0:
         sig.original_entry = old_entry
