@@ -2818,6 +2818,14 @@ python -m src.main
   they were the ones whose PR said "the forward audit decides". A bounded map needs
   a probe on refusal, and a new gate needs one look at its own row after deploy.
 
+- **Ask whether an entry beats a random one before refining it.** Months of filters
+  went onto FAILED_AUCTION_RECLAIM. On three years of candles its entry equals the
+  same trade opened at a random hour, so there was nothing to filter
+  (`docs/FAR_RESEARCH_2026_12_24.md`). Run a new or refined path against random
+  timing over several years first. Draw the controls from hours that do not depend
+  on the signal: hours before a breakout trigger sit inside the move that made it,
+  and that error alone made a dead idea look +1.0% a trade.
+
 - **`time.monotonic() - 0.0` is host uptime, not "forever ago".** A guard written
   `now - last < window` with `last` defaulting to 0 skips its first run on a box
   that has just rebooted, which is exactly when the first run matters. It works in
