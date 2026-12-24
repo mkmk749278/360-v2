@@ -111,3 +111,47 @@ class TestTheReportStatesTheDenominator:
         assert "dispatch_cooldown" in text.split("is a SAMPLE")[1]
         # An unsampled gate must not be labelled as sampled.
         assert "| all |" in text
+
+
+class TestAMeasuredValueIsNotAGateName:
+    """2026-12-24: one gate name per R:R value filled all 64 slots, and the
+    chase gate was refused a slot from the day it shipped."""
+
+    def _stamp(self, store, gate, i=0):
+        sa.stamp_candidate(
+            gate_name=gate, symbol=f"AAA{i}USDT", channel="360_SCALP",
+            setup_class="MOVER_TREND_PULLBACK", side="LONG",
+            entry=100.0, stop_loss=98.0, tp1=104.0, confidence=70.0, store=store,
+        )
+
+    def test_the_producers_own_token_folds_into_one_gate(self):
+        from src.scanner import Scanner
+
+        token = Scanner._metric_token("rr_0.18_below_1.20")
+        assert sa.canonical_gate(f"risk_plan:{token}") == sa.RR_GATE
+        for other in ("dispatch_chase", "refine_tp_room",
+                      "risk_plan:protected_structural_sl_cap_exceeded_reject_not_compress"):
+            assert sa.canonical_gate(other) == other
+
+    def test_many_ratios_leave_room_for_the_next_gate(self):
+        store = sa.SuppressedCandidateStore(persist_path="")
+        for i in range(120):
+            self._stamp(store, f"risk_plan:rr_{i / 100:.2f}_below_1.20".replace(".", "_"), i)
+        self._stamp(store, "dispatch_chase")
+        assert store.gates_refused == 0
+        assert set(store.sampling()) == {sa.RR_GATE, "dispatch_chase"}
+
+    def test_a_full_file_from_before_the_fix_frees_its_slots_on_load(self, tmp_path):
+        path = tmp_path / "sup.json"
+        rows = [{"gate_name": f"risk_plan:rr_0_{i:02d}_below_1_20",
+                 "suppress_timestamp": float(i)} for i in range(64)]
+        path.write_text(json.dumps({
+            "schema": 2, "records": rows, "stamped_total": 64,
+            "evicted_by_gate": {"risk_plan:rr_0_01_below_1_20": 3,
+                                "risk_plan:rr_0_02_below_1_20": 4}}))
+        store = sa.SuppressedCandidateStore(persist_path=str(path), per_gate_max=50)
+        self._stamp(store, "dispatch_chase")
+        assert store.gates_refused == 0
+        got = store.sampling()
+        assert got[sa.RR_GATE] == {"held": 50, "evicted": 3 + 4 + 14, "cap": 50}
+        assert got["dispatch_chase"]["held"] == 1

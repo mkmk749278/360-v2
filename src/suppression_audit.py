@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 import time
 from collections import deque
@@ -61,6 +62,19 @@ _PER_GATE_MAX: int = int(os.getenv("SUPPRESSION_AUDIT_PER_GATE_MAX", "400"))
 # growing past this means a caller is minting unbounded gate names — counted
 # and refused rather than allowed to grow the footprint without bound.
 _MAX_GATES: int = int(os.getenv("SUPPRESSION_AUDIT_MAX_GATES", "64"))
+
+# ``signal_quality`` rejects a thin reward:risk with the VALUE in the reason
+# ("rr_0.18_below_1.20"), so every distinct ratio minted its own gate name. By
+# 2026-12-23 they held 22 of the 64 slots, the store was full, and every gate
+# that arrived later was refused: ``dispatch_chase`` and all ``refine_*`` rules
+# went unmeasured from the day they shipped (2026-12-10).
+_RR_GATE_RE = re.compile(r"^risk_plan:rr_[0-9_.]+_below_[0-9_.]+$")
+RR_GATE = "risk_plan:rr_below_min"
+
+
+def canonical_gate(gate_name: str) -> str:
+    """The gate's identity, with a measured value stripped out of its name."""
+    return RR_GATE if _RR_GATE_RE.match(gate_name) else gate_name
 # Drop classified records older than this so the buffer stays a fresh window.
 _RETENTION_SEC: float = float(os.getenv("SUPPRESSION_AUDIT_RETENTION_SEC", str(7 * 24 * 3600)))
 _DEFAULT_PATH: str = os.getenv("SUPPRESSION_AUDIT_PATH", "data/suppressed_candidates.json")
@@ -711,7 +725,8 @@ class SuppressedCandidateStore:
     def stamp(self, record: SuppressedCandidateRecord) -> None:
         with self._lock:
             rec = asdict(record)
-            gate = str(rec.get("gate_name") or "")
+            gate = canonical_gate(str(rec.get("gate_name") or ""))
+            rec["gate_name"] = gate
             ring = self._gates.get(gate)
             if ring is None:
                 if len(self._gates) >= _MAX_GATES:
@@ -1056,9 +1071,11 @@ class SuppressedCandidateStore:
                 raw = payload.get("records") or []
                 _ev = payload.get("evicted_by_gate")
                 if isinstance(_ev, dict):
-                    self.evicted_by_gate.update(
-                        {str(k): int(v) for k, v in _ev.items()}
-                    )
+                    for k, v in _ev.items():
+                        g = canonical_gate(str(k))
+                        self.evicted_by_gate[g] = (
+                            self.evicted_by_gate.get(g, 0) + int(v)
+                        )
                 self.stamped_total = int(payload.get("stamped_total") or 0)
             else:
                 raw = payload
@@ -1071,7 +1088,10 @@ class SuppressedCandidateStore:
                     for r in raw:
                         if not isinstance(r, dict):
                             continue
-                        gate = str(r.get("gate_name") or "")
+                        # Files written before 2026-12-24 carry one name per
+                        # ratio; folding them here is what frees the slots.
+                        gate = canonical_gate(str(r.get("gate_name") or ""))
+                        r["gate_name"] = gate
                         ring = self._gates.get(gate)
                         if ring is None:
                             if len(self._gates) >= _MAX_GATES:
@@ -1079,6 +1099,10 @@ class SuppressedCandidateStore:
                                 continue
                             ring = deque(maxlen=self._per_gate_max)
                             self._gates[gate] = ring
+                        if len(ring) == ring.maxlen:
+                            self.evicted_by_gate[gate] = (
+                                self.evicted_by_gate.get(gate, 0) + 1
+                            )
                         ring.append(_migrate_provenance(r))
                     self._enforce_global_ceiling()
         except Exception:

@@ -191,6 +191,14 @@ class SignalRecord:
     # 0.00 against 3.0% in the bucket beside it. ``None`` = never measured.
     peak_pnl_pct: Optional[float] = None
     trough_pnl_pct: Optional[float] = None
+    # Averaging down (``dca.py``) rewrites ``entry``, the stop distance and TP1
+    # on the signal, so an averaged row's ``entry`` is a price nobody was sent
+    # and its TP1/stop ratio is always 1.5. ``averaged`` says which rows those
+    # are; the two prices are what was dispatched. ``None`` = closed before
+    # 2026-12-24, not asked. Never read it as False: 38% of those rows were.
+    averaged: Optional[bool] = None
+    first_entry_price: float = 0.0
+    first_tp1_price: float = 0.0
     stop_loss: float = 0.0                 # stop-loss price for SL-geometry analysis
     # The entry→SL distance the trade was actually sized for, in percent, stamped
     # where it becomes true (2026-08-01).
@@ -353,6 +361,9 @@ class PerformanceTracker:
         first_observed_at: Optional[float] = None,
         first_observed_source: str = "",
         first_observed_stale: bool = False,
+        averaged: Optional[bool] = None,
+        first_entry_price: float = 0.0,
+        first_tp1_price: float = 0.0,
         peak_pnl_pct: Optional[float] = None,
         trough_pnl_pct: Optional[float] = None,
         stop_loss: float = 0.0,
@@ -416,6 +427,9 @@ class PerformanceTracker:
             ),
             first_observed_source=str(first_observed_source or ""),
             first_observed_stale=bool(first_observed_stale),
+            averaged=(None if averaged is None else bool(averaged)),
+            first_entry_price=float(first_entry_price or 0.0),
+            first_tp1_price=float(first_tp1_price or 0.0),
             peak_pnl_pct=(None if peak_pnl_pct is None else float(peak_pnl_pct)),
             trough_pnl_pct=(None if trough_pnl_pct is None else float(trough_pnl_pct)),
             stop_loss=stop_loss,

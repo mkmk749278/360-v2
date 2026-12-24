@@ -2971,6 +2971,24 @@ class CryptoSignalEngine:
             min_upstream_delta=10.0,
             min_streak=6,          # 30 min sustained
         ))
+        def _gate_slots_ok() -> Tuple[bool, str]:
+            # The counter existed and nothing read it, so two live gates went
+            # unmeasured for two weeks (2026-12-10 to 24).
+            refused = int(_sa.get_store().gates_refused)
+            if refused:
+                return False, (
+                    f"{refused} suppression stamp(s) refused since boot: the audit "
+                    "holds its maximum number of gate names, so at least one gate "
+                    "is going unmeasured. Some caller is minting names."
+                )
+            return True, "every gate has a slot"
+
+        fl.add_predicate(PredicateProbe(
+            name="suppression_audit_gate_slots",
+            fn=_gate_slots_ok,
+            min_streak=1,
+        ))
+
         def _sar_total():
             if not bool(_rt.get("sar_exit_shadow_enabled")):
                 return None

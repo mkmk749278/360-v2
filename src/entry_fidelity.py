@@ -177,6 +177,8 @@ def rebase(
     observation_stale: bool = False,
     allow_stale: bool = False,
     outcome_label: Optional[str] = None,
+    averaged: Optional[bool] = None,
+    first_entry_price: Optional[float] = None,
 ) -> Rebased:
     """Re-score one closed row from the observed price instead of the stamp.
 
@@ -186,6 +188,12 @@ def rebase(
     is a fact about our feed rather than about the market. ``allow_stale``
     exists so a surface can show the count it is refusing, never so it can
     quietly fold those rows into the total.
+
+    An ``averaged`` row's ``entry`` is the engine's averaged price. The exit
+    LEVEL still comes from it, because ``pnl_pct`` was measured from it. The
+    drift does not: measured from the average, the averaging itself reads as
+    the market having run before the fill, which is how the 2026-12-10 "chase"
+    finding was made. Drift is measured from what was dispatched.
     """
     if not entry or entry <= 0:
         return Rebased(refusal=REFUSAL_NO_ENTRY)
@@ -194,7 +202,8 @@ def rebase(
     if observation_stale and not allow_stale:
         return Rebased(refusal=REFUSAL_STALE_OBSERVATION)
     exit_price = implied_exit_price(entry, pnl_pct, direction)
-    drift = signed_drift_pct(entry, observed_entry, direction)
+    dispatched = float(first_entry_price or 0.0) if averaged else 0.0
+    drift = signed_drift_pct(dispatched or entry, observed_entry, direction)
     rebased = (
         rebased_pnl_pct(observed_entry, exit_price, direction)
         if exit_price is not None
@@ -208,7 +217,9 @@ def rebase(
         rebased_pnl_pct=rebased,
         observed_entry=float(observed_entry),
         exit_price=float(exit_price),
-        rebased_be_at_fill_pct=be_at_fill_pnl_pct(outcome_label, pnl_pct, rebased),
+        rebased_be_at_fill_pct=be_at_fill_pnl_pct(
+            outcome_label, pnl_pct, rebased, averaged
+        ),
     )
 
 
@@ -218,7 +229,10 @@ BREAKEVEN_EXIT = "BREAKEVEN_EXIT"
 
 
 def be_at_fill_pnl_pct(
-    outcome_label: Optional[str], book_pnl_pct: float, rebased: Optional[float]
+    outcome_label: Optional[str],
+    book_pnl_pct: float,
+    rebased: Optional[float],
+    averaged: Optional[bool] = None,
 ) -> Optional[float]:
     """``rebased`` with a break-even exit priced at the fill.
 
@@ -226,10 +240,13 @@ def be_at_fill_pnl_pct(
     tolerance), so the scratch a live position takes is ``book_pnl_pct`` — the
     same offset, measured from its own fill. Every other exit is an absolute
     level and keeps its rebased price. ``None`` when the label is unknown.
+
+    An ``averaged`` scratch closed at the AVERAGED price, which is a loss to
+    anyone who entered once, so it keeps its rebased price too.
     """
     if outcome_label is None or rebased is None:
         return None
-    if str(outcome_label).upper() == BREAKEVEN_EXIT:
+    if str(outcome_label).upper() == BREAKEVEN_EXIT and not averaged:
         return float(book_pnl_pct)
     return rebased
 
@@ -259,6 +276,8 @@ def summarise(rows: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
     refusals: Dict[str, int] = {}
     total = 0
     be_rows = 0
+    averaged_rows = 0
+    averaged_unknown = 0
     for row in rows:
         total += 1
         result = rebase(
@@ -268,7 +287,13 @@ def summarise(rows: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
             observed_entry=row.get("first_observed_price"),
             observation_stale=bool(row.get("first_observed_stale") or False),
             outcome_label=row.get("outcome_label"),
+            averaged=row.get("averaged"),
+            first_entry_price=row.get("first_entry_price"),
         )
+        if row.get("averaged") is None:
+            averaged_unknown += 1
+        elif row.get("averaged"):
+            averaged_rows += 1
         if result.ok:
             priced.append(result)
             if str(row.get("outcome_label") or "").upper() == BREAKEVEN_EXIT:
@@ -298,6 +323,10 @@ def summarise(rows: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
     ]
     return {
         "rows": total,
+        # Rows the engine averaged down, and rows closed before it said so
+        # (whose drift may be the averaging rather than the market).
+        "averaged_rows": averaged_rows,
+        "averaged_unknown": averaged_unknown,
         "priced": n,
         "coverage_pct": round(100.0 * n / total, 1) if total else 0.0,
         "refusals": refusals,
@@ -358,6 +387,9 @@ def record_fields(sig: Any) -> Dict[str, Any]:
         "first_observed_at": observed_at,
         "first_observed_source": str(getattr(sig, "first_observed_source", "") or ""),
         "first_observed_stale": bool(getattr(sig, "first_observed_stale", False)),
+        "averaged": bool(getattr(sig, "entry_2_filled", False)),
+        "first_entry_price": float(getattr(sig, "first_entry_price", 0.0) or 0.0),
+        "first_tp1_price": float(getattr(sig, "first_tp1_price", 0.0) or 0.0),
         "peak_pnl_pct": _opt_float(getattr(sig, "peak_pnl_pct", None)),
         "trough_pnl_pct": _opt_float(getattr(sig, "trough_pnl_pct", None)),
     }

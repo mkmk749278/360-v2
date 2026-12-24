@@ -320,6 +320,14 @@ class Signal:
     dca_zone_upper: float = 0.0               # Upper bound of DCA zone
     dca_timestamp: Optional[datetime] = None  # When DCA Entry 2 was filled
 
+    # The levels this signal was DISPATCHED with, written by
+    # ``dca.recalculate_after_dca`` just before it overwrites them. 0.0 = never
+    # averaged. ``original_*`` below cannot serve: the builder pre-fills them
+    # with the evaluator's own levels, so the "persist originals" step in
+    # ``dca`` never fires.
+    first_entry_price: float = 0.0
+    first_tp1_price: float = 0.0
+
     # ---- Original TP/Entry values (before DCA recalc) ----
     original_entry: float = 0.0               # Entry 1 price before averaging
     original_tp1: float = 0.0
