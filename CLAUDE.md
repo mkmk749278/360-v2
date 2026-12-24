@@ -497,6 +497,7 @@ Telegram are both acceptable paging paths.
 | Snapshot cache | `src/api/snapshot_cache.py` |
 | Per-user settings | `src/api/user_overrides.py` |
 | Binance connect (key intake) | `src/api/binance_connect_routes.py`, `src/security/binance_connect_validator.py` |
+| Account purge — finishes `DELETE /api/account` (trades, paper book, sign-in record; default OFF, `read.account_deletions`) | `src/account_purge.py` |
 | Play Billing verify (B16, entitlement truth) | `src/api/billing_play.py` |
 | Referral rewards (grants · commission · composition) | `src/api/referral_rewards.py` |
 | FCM push (topics `alerts`/`signals`) | `src/push_notifications.py` |

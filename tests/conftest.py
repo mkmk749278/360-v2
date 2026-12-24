@@ -46,6 +46,12 @@ def _isolate_disk_backed_registries(tmp_path, monkeypatch):
     """Per-test tmp path for every disk-backed cooldown / persistence file
     in the engine.  Autouse so individual tests don't have to opt in.
     """
+    # Account-deletion requests open their store on first use, at the default path.
+    from src import account_purge as _account_purge
+
+    monkeypatch.setattr("config.LUMIN_DB_PATH", str(tmp_path / "lumin_default.sqlite"))
+    monkeypatch.setattr(_account_purge, "_store", None)
+
     # Scanner dispatch cooldown — point persistence to tmp path so
     # ``data/signal_dispatch_cooldown.json`` doesn't accumulate across
     # test runs.  Cooldown SEC is already 0 via env var (above).

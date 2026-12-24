@@ -293,6 +293,17 @@ def reset_aggregate(prefix: str) -> int:
     return cleared
 
 
+def drop_mode(mode: str) -> bool:
+    """Remove ``mode`` from the ledger, name included (:func:`reset_mode` keeps
+    an empty entry, and a per-user mode's name is the user id)."""
+    state = _load_history()
+    if mode not in state:
+        return False
+    del state[mode]
+    _persist_history(state)
+    return True
+
+
 def reset_mode(mode: str) -> int:
     """Wipe every daily bucket for ``mode`` and persist atomically.
 

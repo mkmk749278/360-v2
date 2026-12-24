@@ -687,6 +687,13 @@ class SnapshotWriter:
                     self.user_book_counters.get("republished_after_loss", 0) + 1
                 )
                 _ps.mark_all_dirty()
+            forgotten = _ps.take_forgotten_uids()
+            if forgotten:
+                try:
+                    await client.hdel(_store.KEY_USER_POSITIONS, *forgotten)
+                except Exception:
+                    _ps.requeue_forgotten(forgotten)
+                    raise
             dirty = _ps.take_dirty_uids()
             now = time.time()
             if dirty:

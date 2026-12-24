@@ -340,6 +340,41 @@ def create_custom_token(firebase_uid: str) -> str:
     return str(raw)
 
 
+def last_sign_in_at(firebase_uid: str) -> Optional[float]:
+    """Epoch seconds of the user's last sign-in; ``None`` when there is no such
+    user or they never signed in.  Raises on any other failure: "could not ask"
+    must not read as "gone"."""
+    if not is_initialised():
+        raise AuthError("firebase admin not initialised")
+    from firebase_admin import auth as fb_auth  # type: ignore[import-not-found]
+
+    try:
+        record = fb_auth.get_user(firebase_uid)
+    except fb_auth.UserNotFoundError:
+        return None
+    stamp = record.user_metadata.last_sign_in_timestamp  # epoch milliseconds
+    return None if stamp is None else float(stamp) / 1000.0
+
+
+def delete_user(firebase_uid: str) -> bool:
+    """Delete the sign-in record (phone number included).  ``False`` when it was
+    already gone; raises when Firebase could not be asked."""
+    if not is_initialised():
+        raise AuthError("firebase admin not initialised")
+    from firebase_admin import auth as fb_auth  # type: ignore[import-not-found]
+
+    try:
+        fb_auth.delete_user(firebase_uid)
+        deleted = True
+    except fb_auth.UserNotFoundError:
+        deleted = False
+    with _verify_cache_lock:
+        for token, (_, claims) in list(_verify_cache.items()):
+            if claims.get("uid") == firebase_uid:
+                _verify_cache.pop(token, None)
+    return deleted
+
+
 # ---------------------------------------------------------------------------
 # Test helper — reset module state between tests
 # ---------------------------------------------------------------------------

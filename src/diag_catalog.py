@@ -736,6 +736,17 @@ def _reconciler_protection_counts() -> Dict[str, Any]:
     return {"reported": True, **dict(getattr(inst, "protection_counts", {}))}
 
 
+def _account_deletions(ctx: Ctx) -> Dict[str, Any]:
+    """Account deletions still owed.  Opens SQLite, so it runs in ``offload``."""
+    return {}
+
+
+def _account_deletions_read(_payload: Dict[str, Any]) -> Dict[str, Any]:
+    from src import account_purge
+
+    return account_purge.report()
+
+
 def _coindcx(ctx: Ctx) -> Dict[str, Any]:
     """CoinDCX venue health plus the newest position records, with their stop
     state and last error.
@@ -980,6 +991,13 @@ for _e in (
           "their stop state and last error. Read `sl_resting` on every live "
           "row first: false on a filled position is the naked-stop fault.",
           _coindcx),
+    Entry("read.account_deletions", "Account deletions", "read",
+          "Accounts whose owner asked for deletion: how many are finished, "
+          "and each unfinished one with its age, what is already removed and "
+          "why it is waiting. The published limit is 30 days. `review` means "
+          "the account is in use again and nothing was deleted. No user "
+          "identity is shown.",
+          _account_deletions, offload=_account_deletions_read),
     Entry("read.dispatch_funnel", "Signal → order funnel", "read",
           "Per delivered signal, how many users got an order placed, how "
           "many were rejected and how many were skipped before the order "

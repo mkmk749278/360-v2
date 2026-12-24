@@ -28,8 +28,20 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+
+
+@pytest.fixture(autouse=True)
+def purge_store():
+    from src import account_purge
+
+    store = account_purge.DeletionStore(":memory:")
+    account_purge.set_store(store)
+    yield store
+    account_purge.set_store(None)
+    store.close()
 
 
 def _build_app(*, identity: object = None, allow_auth: bool = True) -> FastAPI:
@@ -339,3 +351,51 @@ def test_a_failed_coindcx_key_delete_keeps_the_user_row(
     assert resp.status_code == 503
     assert resp.json()["detail"] == "coindcx_key_delete_failed"
     store.adelete_by_id.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# The rest of the account (2026-12-24) — sign-in record and the purge request
+# ---------------------------------------------------------------------------
+
+
+def _row_store(row=SimpleNamespace(user_id=99), **kw):
+    store = MagicMock()
+    store.aget_by_firebase_uid = AsyncMock(return_value=row)
+    store.adelete_by_id = AsyncMock(**kw)
+    return store
+
+
+def _delete(store, uid="fb-1"):
+    with patch("src.api.users.get_singleton", return_value=store), \
+            patch("src.execution.signal_dispatch.reset_cache_for_test"):
+        return TestClient(_build_app(identity=_firebase_user(uid))).delete("/api/account")
+
+
+def test_delete_records_a_confirmed_purge_and_removes_the_sign_in(purge_store) -> None:
+    with patch("src.api.firebase_auth.is_initialised", return_value=True), \
+            patch("src.api.firebase_auth.delete_user") as gone:
+        assert _delete(_row_store()).status_code == 204
+    gone.assert_called_once_with("fb-1")
+    (req,) = purge_store.due(before=9e18, limit=5)
+    assert (req.firebase_uid, req.user_id, req.status) == ("fb-1", 99, "confirmed")
+
+
+def test_a_failed_sign_in_delete_is_left_to_the_purge(purge_store) -> None:
+    with patch("src.api.firebase_auth.is_initialised", return_value=True), \
+            patch("src.api.firebase_auth.delete_user", side_effect=RuntimeError("down")):
+        assert _delete(_row_store()).status_code == 204
+    assert len(purge_store.due(before=9e18, limit=5)) == 1
+
+
+def test_no_purge_record_means_no_deletion() -> None:
+    store = _row_store()
+    with patch("src.account_purge.DeletionStore.prepare", side_effect=RuntimeError("disk")):
+        resp = _delete(store)
+    assert (resp.status_code, resp.json()["detail"]) == (503, "purge_request_failed")
+    store.adelete_by_id.assert_not_called()
+
+
+def test_a_failed_row_delete_is_not_confirmed(purge_store) -> None:
+    assert _delete(_row_store(side_effect=RuntimeError("locked"))).status_code == 503
+    (req,) = purge_store.due(before=9e18, limit=5)
+    assert req.status == "preparing"

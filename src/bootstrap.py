@@ -731,6 +731,17 @@ class Bootstrap:
                         )
                     )
 
+                # Account purge — finishes ``DELETE /api/account``.  The loop
+                # always runs; ``account_purge_enabled`` (default OFF) is what
+                # lets it delete anything.
+                from src import account_purge as _acct_purge
+
+                tasks.append(
+                    asyncio.create_task(
+                        _acct_purge.run_loop(engine), name="account_purge",
+                    )
+                )
+
             # Mark-price feed + pre-TP dispatcher — always started when
             # the execution stack is active (firebase_project_id set).
             # The feed is a public WS stream (no auth); the dispatcher

@@ -210,6 +210,7 @@ def _build_registry() -> Dict[str, Tunable]:
         DUAL_UNIVERSE_ENABLED,
         DIRECTION_CAP_MODE,
         MAX_SAME_DIRECTION_PER_PATH,
+        ACCOUNT_PURGE_ENABLED,
         MAX_SAME_DIRECTION_CUMULATIVE,
         CHANNEL_CAP_MODE,
         MAX_CONCURRENT_SIGNALS_BOOK,
@@ -386,6 +387,22 @@ def _build_registry() -> Dict[str, Tunable]:
             category="Safety",
             min_value=0,
             max_value=60,
+        ),
+        Tunable(
+            key="account_purge_enabled",
+            label="Finish account deletions",
+            description=(
+                "ON: once an hour the engine permanently deletes the trades, "
+                "paper book and sign-in record of accounts whose owner deleted "
+                "them more than 24 hours ago. OFF: requests are recorded and "
+                "wait. The privacy policy promises this within 30 days. Watch "
+                "read.account_deletions for one cycle after switching it on. "
+                "Deleted data cannot be brought back; no exchange order is "
+                "touched."
+            ),
+            type="bool",
+            default=ACCOUNT_PURGE_ENABLED,
+            category="Safety",
         ),
         Tunable(
             key="setup_tf_correction_live",
