@@ -238,7 +238,7 @@ class PairManager:
         # Last time we self-populated exchangeInfo metadata (TradFi-Perps
         # deny-set + per-symbol filters) because the bootstrap refresh
         # hadn't run yet.  Guards the retry cadence (see _SYMBOL_META_RETRY_S).
-        self._symbol_meta_last_attempt: float = 0.0
+        self._symbol_meta_last_attempt: Optional[float] = None
         # Symbols another subsystem has explicitly parked in this universe and
         # is still using — see :meth:`hold_symbol`.  Never pruned.
         self._held_symbols: AbstractSet[str] = set()
@@ -376,7 +376,12 @@ class PairManager:
         if not isinstance(self._futures_client, BinanceClient):
             return
         now = time.monotonic()
-        if (now - getattr(self, "_symbol_meta_last_attempt", 0.0)) < _SYMBOL_META_RETRY_S:
+        # ``None``, never 0.0: monotonic() is host uptime, so on a box that has
+        # just rebooted "now - 0" is under six hours and this returned without
+        # ever asking. 2026-12-21: the universe was built blind and ten stock
+        # and commodity perps were scanned until the next refresh.
+        last = self._symbol_meta_last_attempt
+        if last is not None and (now - last) < _SYMBOL_META_RETRY_S:
             return
         self._symbol_meta_last_attempt = now
         try:

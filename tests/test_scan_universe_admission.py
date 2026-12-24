@@ -166,3 +166,54 @@ class TestHeldSymbolsSurvivePrune:
     def test_dead_periodic_refresh_helper_is_gone(self):
         """It was wired to nothing and advertised a cadence the engine never ran."""
         assert not hasattr(PairManager, "run_periodic_top50_refresh")
+
+
+# ---------------------------------------------------------------------------
+# The top-N path on a freshly rebooted host (2026-12-21)
+# ---------------------------------------------------------------------------
+
+
+class TestTopNOnAFreshlyRebootedHost:
+    async def test_metadata_is_fetched_when_uptime_is_below_the_retry_window(
+        self, monkeypatch
+    ):
+        """monotonic() is host uptime. At 40 s, "never tried" must not read as
+        "tried 40 s ago"."""
+        from src import pair_manager as pm_mod
+
+        pm = PairManager()
+        calls = []
+
+        async def _refresh(client):
+            calls.append(client)
+            return 0
+
+        monkeypatch.setattr(symbol_filters, "refresh_filters", _refresh)
+        monkeypatch.setattr(pm_mod.time, "monotonic", lambda: 40.0)
+        await pm._ensure_symbol_metadata()
+        assert len(calls) == 1
+        # and the guard still stops a failing endpoint being hammered
+        await pm._ensure_symbol_metadata()
+        assert len(calls) == 1
+
+    def test_a_stock_perp_already_in_the_universe_leaves_the_scan_set(self):
+        from collections import Counter
+
+        from src.scanner import Scanner
+
+        scanner = Scanner.__new__(Scanner)
+        scanner._suppression_counters = Counter()
+        pairs = [("BTCUSDT", object()), ("SPYUSDT", object())]
+        # Metadata not loaded yet: nothing can be told apart.
+        assert scanner._drop_tradfi_perps(pairs) == pairs
+        _seed_metadata(crypto=("BTCUSDT",), tradfi=("SPYUSDT",))
+        assert [s for s, _ in scanner._drop_tradfi_perps(pairs)] == ["BTCUSDT"]
+        assert scanner._suppression_counters["core_scan_dropped:tradfi_perp"] == 1
+
+    def test_the_scan_loop_applies_it(self):
+        """Pin the call, not the method."""
+        import inspect
+
+        from src import scanner as sc
+
+        assert inspect.getsource(sc).count("self._drop_tradfi_perps(") == 1

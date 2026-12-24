@@ -193,7 +193,7 @@ from src.pair_manager import (
     _PAIR_BLACKLIST,
     classify_pair_tier,
 )
-from src.execution.symbol_filters import crypto_perp_admission
+from src.execution.symbol_filters import crypto_perp_admission, is_tradfi_perp
 from src.confluence_detector import ConfluenceDetector
 from src.level_book import LevelBook
 from src.structure_state import LEG_DOMINANCE_THRESHOLD, StructureTracker
@@ -2989,6 +2989,7 @@ class Scanner:
                     key=lambda kv: kv[1].volume_24h_usd,
                     reverse=True,
                 )
+                sorted_pairs = self._drop_tradfi_perps(sorted_pairs)
 
                 # Top-50 futures-only mode (PR2): restrict universe to the
                 # top-50 USDT-M futures pairs; spot pairs and lower-ranked
@@ -3855,6 +3856,22 @@ class Scanner:
         symbol is considered too noisy for TAPE-style signals.
         """
         return self._count_regime_flips(symbol, window_minutes) > max_flips
+
+    def _drop_tradfi_perps(
+        self, pairs: List[Tuple[str, PairInfo]]
+    ) -> List[Tuple[str, PairInfo]]:
+        """Remove stock / commodity perps from the scan set, whoever admitted them.
+
+        The top-N list is only rebuilt every six hours, so one built before
+        Binance's contract types loaded kept its stock perps that long. This
+        asks again on every cycle; it is a set lookup, with no network call.
+        """
+        kept = [(sym, info) for sym, info in pairs if not is_tradfi_perp(sym)]
+        if len(kept) != len(pairs):
+            self._suppression_counters["core_scan_dropped:tradfi_perp"] += (
+                len(pairs) - len(kept)
+            )
+        return kept
 
     def _prefilter_pairs(
         self, pairs: List[Tuple[str, Any]]
