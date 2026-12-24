@@ -20,14 +20,13 @@
 - `shipped_sl_distance_pct` is stamped before the min-distance clamp, so it can
   understate the stop (TOWNSUSDT: 3.0% recorded, 4.92% shipped).
 
-## OPEN 2026-12-24 — FAR SHORT is still LIVE until the owner taps
+## OPEN 2026-12-24 — FAR (both sides) is LIVE until the owner taps
 
-Read after the 06:04 UTC deploy: the engine's retired list is MVAVW SHORT, MVRTP
-SHORT, VSB. A `retired_paths` value stored from ops outranks the new default, and a
-guest session cannot write it. Owner: ops Control → Routing → FAILED_AUCTION_RECLAIM
-SHORT → Divert to dark, and check the row does not read CONFLICT. Verify with
-`read.path_scorecard` → `already_retired`. The chase limit (0.35) and `tp_room`
-(shadow) did take effect.
+The owner approved both sides going dark. The signed-off default is now
+`FAILED_AUCTION_RECLAIM:*`, but a `retired_paths` value stored from ops outranks
+it, and a guest session cannot write it. Owner: ops Control → Routing → "Adopt the
+signed-off default" (it only diverts, restores nothing). Verify with
+`read.path_scorecard` → `already_retired`.
 
 ## OPEN 2026-12-24 — FAR cannot be refined: no edge over random timing
 

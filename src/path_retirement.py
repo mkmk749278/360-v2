@@ -39,6 +39,11 @@ TP1 winners in one afternoon, and book prices overstate by the measured
 entry drift (~0.23%/trade), so the tape-priced interval stays below zero.
 The LONG side is untouched: n=60, +0.026% net, UNDECIDED.
 
+**`FAILED_AUCTION_RECLAIM`, both sides** (owner, 2026-12-24) — on three years
+of candles the entry equals the same trade opened at a random hour, minus fees,
+and none of the declared refinements changes that
+(``docs/FAR_RESEARCH_2026_12_24.md``).
+
 Why divert rather than delete
 -----------------------------
 
@@ -79,8 +84,8 @@ DEFAULT_RETIRED: Tuple[Tuple[str, str], ...] = (
     ("MOVER_TREND_PULLBACK", "SHORT"),
     ("VOLUME_SURGE_BREAKOUT", ANY_SIDE),
     ("MOVER_AVWAP_SCALP", "SHORT"),
-    # 2026-12-24: -0.51%/trade at one entry [-0.87, -0.14], n 133, both halves.
-    ("FAILED_AUCTION_RECLAIM", "SHORT"),
+    # 2026-12-24: no edge over a random-time entry, either side (three years).
+    ("FAILED_AUCTION_RECLAIM", ANY_SIDE),
 )
 
 #: Master switch. Default **ON**, unlike most money-path flags in this repo,

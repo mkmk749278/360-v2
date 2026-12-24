@@ -817,8 +817,11 @@ class TestSetupClassIdentityConsistency:
         )
 
     @pytest.mark.asyncio
-    async def test_failed_auction_reclaim_identity_preserved_end_to_end(self):
+    async def test_failed_auction_reclaim_identity_preserved_end_to_end(self, monkeypatch):
         """FAILED_AUCTION_RECLAIM identity must survive pipeline unchanged."""
+        # FAR is retired from the live feed (2026-12-24); lift that divert so this
+        # test still exercises its own gate and not the retirement one.
+        monkeypatch.setattr("src.path_retirement.enabled", lambda: False)
         import src.scanner as scanner_mod
 
         channel = MagicMock()

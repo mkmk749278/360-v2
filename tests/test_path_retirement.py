@@ -78,17 +78,15 @@ def test_the_side_that_earns_money_is_untouched():
 
 def test_no_other_path_is_touched():
     for s in ("TREND_PULLBACK_EMA", "MEAN_REVERT",
-              "LIQUIDITY_SWEEP_REVERSAL", "FAILED_AUCTION_RECLAIM"):
+              "LIQUIDITY_SWEEP_REVERSAL"):
         for side in ("LONG", "SHORT"):
-            if (s, side) == ("FAILED_AUCTION_RECLAIM", "SHORT"):
-                continue  # retired 2026-12-24, asserted below
             assert pr.reason_for(s, side) is None, f"{s}:{side}"
 
 
-def test_far_short_is_retired_and_far_long_is_not():
-    assert pr.reason_for("FAILED_AUCTION_RECLAIM", "SHORT") == \
-        "retired:FAILED_AUCTION_RECLAIM:SHORT"
-    assert pr.reason_for("FAILED_AUCTION_RECLAIM", "LONG") is None
+def test_far_is_retired_on_both_sides():
+    """No edge over a random-time entry on either side, over three years."""
+    for side in ("LONG", "SHORT"):
+        assert pr.reason_for("FAILED_AUCTION_RECLAIM", side)
 
 
 def test_an_unlabelled_candidate_is_not_retired():

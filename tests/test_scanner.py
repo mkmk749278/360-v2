@@ -1541,7 +1541,10 @@ class TestMTFGateInScanner:
         assert scanner._suppression_counters["mtf_semantic_fail:360_SCALP:reclaim_retest"] == 1
 
     @pytest.mark.asyncio
-    async def test_mtf_policy_saved_counter_when_relaxed_policy_preserves_candidate(self):
+    async def test_mtf_policy_saved_counter_when_relaxed_policy_preserves_candidate(self, monkeypatch):
+        # FAR is retired from the live feed (2026-12-24); lift that divert so this
+        # test still exercises its own gate and not the retirement one.
+        monkeypatch.setattr("src.path_retirement.enabled", lambda: False)
         scanner, signal_queue = self._scanner_and_queue()
         mock_mtf = MagicMock(side_effect=[(True, ""), (False, "generic fails")])
 
@@ -1927,7 +1930,10 @@ class TestMTFGateInScanner:
         )
 
     @pytest.mark.asyncio
-    async def test_mtf_semantic_path_saves_reclaim_family_when_generic_fails(self):
+    async def test_mtf_semantic_path_saves_reclaim_family_when_generic_fails(self, monkeypatch):
+        # FAR is retired from the live feed (2026-12-24); lift that divert so this
+        # test still exercises its own gate and not the retirement one.
+        monkeypatch.setattr("src.path_retirement.enabled", lambda: False)
         scanner, signal_queue = self._scanner_and_queue()
 
         with _common_gate_patches(scanner, [

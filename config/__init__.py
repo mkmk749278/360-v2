@@ -1140,7 +1140,7 @@ PATH_RETIREMENT_ENABLED: bool = _safe_bool("PATH_RETIREMENT_ENABLED", "true")
 RETIRED_PATHS: str = os.getenv(
     "RETIRED_PATHS",
     "MOVER_TREND_PULLBACK:SHORT,VOLUME_SURGE_BREAKOUT:*,MOVER_AVWAP_SCALP:SHORT,"
-    "FAILED_AUCTION_RECLAIM:SHORT",
+    "FAILED_AUCTION_RECLAIM:*",
 ).strip()
 #: Re-seed a promoted mover's candles when its 1m data is older than this many
 #: seconds (2026-07-10).  Promoted movers sit outside the WS kline subscription
