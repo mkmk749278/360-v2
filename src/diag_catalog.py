@@ -376,6 +376,22 @@ def _path_scorecard(ctx: Ctx) -> Dict[str, Any]:
     return path_scorecard.summarise(rows)
 
 
+def _path_switch(ctx: Ctx) -> Dict[str, Any]:
+    """Rows copied for the replay; ``offload`` does the arithmetic."""
+    from dataclasses import asdict
+
+    tracker = ctx.need("_performance_tracker")
+    return {"_rows": [asdict(r) for r in list(getattr(tracker, "_records", []))]}
+
+
+def _path_switch_replay(payload: Dict[str, Any]) -> Dict[str, Any]:
+    import time as _time
+
+    from src import path_switch
+
+    return path_switch.replay(payload["_rows"], now=_time.time())
+
+
 def _entry_fidelity(ctx: Ctx) -> Dict[str, Any]:
     """The stamped entry against the price that actually existed at dispatch.
 
@@ -910,6 +926,12 @@ for _e in (
           "INSUFFICIENT rather than LOSES. Names retirement candidates and "
           "retires nothing.",
           _path_scorecard),
+    Entry("read.path_switch", "Auto on/off by recent results — replay", "read",
+          "Would turning a strategy on or off by its own last 14 days have paid? "
+          "Whole path, and path by time of day, at the user's fill. Read "
+          "'forward': only signals sent after the rule was chosen. Replay only, "
+          "nothing is held back.",
+          _path_switch, offload=_path_switch_replay),
     Entry("read.entry_fidelity", "Entry fidelity — stamp vs tape", "read",
           "The stamped entry against the price that actually existed at "
           "dispatch, the drift that gap books as profit, and the same book "

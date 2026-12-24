@@ -29,16 +29,33 @@ SHORT → Divert to dark, and check the row does not read CONFLICT. Verify with
 `read.path_scorecard` → `already_retired`. The chase limit (0.35) and `tp_room`
 (shadow) did take effect.
 
-## OPEN 2026-12-24 — for the owner: the confidence number does not predict results
+## OPEN 2026-12-24 — auto on/off for strategies: measured, not armed
 
-One entry at the user's fill, net, 4,441 signals (7 Sep–22 Dec): rank correlation
-of confidence with result **0.03**; every band's day-clustered 95% interval
-reaches zero or below (65–70 −0.17%, 70–75 −0.14%, 75–80 −0.17%, 80–85 −0.04%,
-85+ +0.08% [−0.23, +0.42], n=420). It is the largest badge on every app signal
-card, beside "Setup grade". Options: shrink it to a detail-sheet row (recommended),
-or keep it. Not changed: it is what subscribers see. The welcome screen's
-"AI analysts" chip and the "AI agents" roster describe rule-based setups; same
-question.
+Owner: "FAR at what time it's doing better; that time it enables, other than that
+disabled automatically." Two answers, at the user's fill, net:
+
+- **By time of day: no.** FAR SHORT has no 4-hour window that is positive in both
+  halves; FAR LONG 16:00–20:00 UTC is (+0.84% / +0.26%), on 20 trades with an
+  interval spanning zero. Replayed as an automatic switch, the FAR hours it kept
+  on did worse (−0.75%, n=42) than the ones it turned off (−0.47%, n=138). Same
+  for the whole book.
+- **Whole path by its own last 14 days: promising.** ON +0.07%, OFF −0.15%, day
+  interval of the gap [+0.01, +0.43], 5,094 trades. Mostly one bad October stretch
+  of MVRTP LONG, and within October the arms are level. On 24 Dec it would switch
+  MVRTP LONG off on an average of −0.004%, so the rule is knife-edge at zero and
+  would remove about half the feed.
+
+`src/path_switch.py` / `read.path_switch` in the ops console replays both on every
+closed signal. Nothing reads it. Judge on `forward` (signals sent after 06:30 UTC
+24 Dec): both arms need 20 days, then the interval has to clear zero. Arming needs
+the owner, a margin around zero, and a rule for judging an OFF path on dark rows.
+
+## 2026-12-24 — confidence off the signal cards, "AI agents" → "strategies"
+
+Owner said yes to both. Confidence (rank correlation with result 0.03 over 4,441
+signals) and setup grade now show only in the signal's detail sheet, with the
+explanation. "AI-powered" on the welcome screen and "AI crypto trading signals" in
+the invite text were not part of that yes and are unchanged.
 
 ## 2026-12-24 — app refinements (lumin-app #180)
 

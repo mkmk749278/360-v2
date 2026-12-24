@@ -541,6 +541,7 @@ Telegram are both acceptable paging paths.
 | **Safety-switch bridge** — the engine end of the kill switch, so the stop is throwable when the api container is blind | `src/execution/safety_switch_bridge.py` |
 | Firestore read census + cost-at-N-members projection | `src/firestore_reads.py` |
 | **CoinDCX venue** — keys, instruments, execution, reconciler, stream, fan-out, owner self-test (dark, `COINDCX_EXECUTION_ENABLED`) | `src/venues/coindcx/`, `src/api/coindcx_routes.py` |
+| Auto on/off by recent results: replay only (`read.path_switch`), no gate reads it | `src/path_switch.py` |
 | Host resources — CPU against the cgroup **quota**, memory, disk, and the config the running process is using | `src/host_resources.py` |
 
 ---
