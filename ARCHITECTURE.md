@@ -893,7 +893,7 @@ dark_resolution · dark_sar_arms · depth_feed · edge_reconciliation
 emission_controller · emission_controller_routability · entry_feature_inputs
 entry_quality_effective · firestore_read_budget · footprint_bars
 gate_override_shadow · geometry_ab · indicator_cache_key · market_context
-mean_revert_emission · mean_revert_path · mover_admission_metadata
+market_brain_cadence · mean_revert_emission · mean_revert_path · mover_admission_metadata
 mover_retention · paper_dispatch · pending_close · position_lock_integrity
 prescoring_audit · price_action_lane · promoted_pair_integrity
 range_fade_emission · range_fade_path · sar_alignment_crosscheck · sar_exit_shadow
@@ -925,6 +925,7 @@ The measurement plane's substrate. Ops mounts `data/` **read-only** at `/engine-
 | `geometry_ab_candidates.json` | `geometry_ab.py` | via edge matrix |
 | `cohort_edge_store.json` | `stat_filter.py` | cohort gate |
 | `unlock_shorts_v1.json` | `unlock_shorts.py` (own task, 5-min cycle; calendar via `python -m src.unlock_calendar`) | `/signals/unlock-shorts` |
+| `market_brain_v1.sqlite` | `market_brain.py`, one review per hour through `action.brain_submit` | `/signals/market-brain` via `read.brain_report` |
 | `level_book.json` · `alerts.json` · `pnl_history.json` · `confidence_log.json` | their own modules | engine-internal |
 
 ---
