@@ -675,6 +675,20 @@ class KillSwitchClient:
             self._user_cache.pop(firebase_uid, None)
         log.info("kill_switch: user enabled uid={}", firebase_uid)
 
+    def forget_user(self, firebase_uid: str) -> None:
+        """Remove a deleted account's document and its entry in the mirror.
+
+        The mirror is amended only when it is readable and lists this uid.
+        Writing one from an unreadable read would replace the whole disabled
+        set and silently re-enable everybody else.
+        """
+        mirror = self._disabled_set()
+        if mirror.present and firebase_uid in mirror.uids:
+            self._mirror_apply(firebase_uid, disabled=False)
+        self._db.collection("users").document(firebase_uid).delete()
+        with self._lock:
+            self._user_cache.pop(firebase_uid, None)
+
     def last_self_reenable_at(self, firebase_uid: str):
         """UTC datetime of the user's last self-service re-enable, or
         ``None``.  Backs the self-serve breaker-recovery cooldown

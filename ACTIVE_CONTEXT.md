@@ -4,6 +4,19 @@
 
 ---
 
+## OPEN 2026-12-24 — account deletion: built, needs the owner to switch it on
+
+Deleting an account left the Firebase sign-in record, trades, dispatch events,
+CoinDCX records and paper book in place forever. Owner approved fixing this before
+the new privacy text goes live. The route now deletes the sign-in record at once
+and records a request; the engine deletes the rest 24 h later.
+
+- Owner: ops Control → tunables → "Finish account deletions" ON, then read
+  `read.account_deletions` after the next request is a day old.
+- Then merge lumin-legal PR #12 (approved text). Not before.
+- Not covered: accounts deleted BEFORE this shipped. Their user rows are gone, so
+  there is no request for them; their Firestore trades need a one-off clean-up.
+
 ## OPEN 2026-12-24 — needs the owner or the box
 
 - **VPS unreachable from ~18 Dec 06:00 to 21 Dec 05:21 UTC.** Workflow ssh timed

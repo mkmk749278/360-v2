@@ -607,6 +607,7 @@ CLOSED_RING: int = 25
 _closed_recent: dict[str, list["Position"]] = {}   # uid -> newest first
 _closed_seeded: set[str] = set()
 _dirty_uids: set[str] = set()
+_forgotten_uids: set[str] = set()   # deleted accounts whose published book must go
 
 
 def _closed_ring_push_locked(position: "Position") -> None:
@@ -692,6 +693,33 @@ def take_dirty_uids() -> set[str]:
         out = set(_dirty_uids)
         _dirty_uids.clear()
         return out
+
+
+def forget_user(firebase_uid: str) -> None:
+    """Drop everything this process holds about a deleted account, and queue its
+    published book for removal.  Firestore is the caller's job."""
+    with _lock:
+        for sid in list(_index.get(firebase_uid) or {}):
+            _index_delete_locked(firebase_uid, sid)
+        _closed_recent.pop(firebase_uid, None)
+        _closed_seeded.discard(firebase_uid)
+        _dirty_uids.discard(firebase_uid)
+        _forgotten_uids.add(firebase_uid)
+        _bump_write_generation()
+
+
+def take_forgotten_uids() -> set[str]:
+    """Deleted accounts since the last call; clears the set."""
+    with _lock:
+        out = set(_forgotten_uids)
+        _forgotten_uids.clear()
+        return out
+
+
+def requeue_forgotten(uids: set[str]) -> None:
+    """Put back uids whose published book could not be removed."""
+    with _lock:
+        _forgotten_uids.update(uids)
 
 
 def mark_all_dirty() -> None:

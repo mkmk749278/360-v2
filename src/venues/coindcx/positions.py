@@ -281,6 +281,16 @@ class CoinDCXPositionStore:
             rows = cur.fetchall()
         return [_from_row(r) for r in rows]
 
+    def delete_for_user(self, uid: str) -> int:
+        """Delete every record of a deleted account.  Returns how many.
+
+        Touches no order: a stop or target still resting on CoinDCX stays there.
+        """
+        with self._lock:
+            return self._conn.execute(
+                "DELETE FROM coindcx_positions WHERE uid = ?", (uid,)
+            ).rowcount
+
     def recent(self, *, limit: int = 30) -> List[CoinDCXPosition]:
         """The most recently updated records, any state — for diagnosis."""
         with self._lock:

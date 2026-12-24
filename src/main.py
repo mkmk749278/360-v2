@@ -5450,6 +5450,12 @@ class CryptoSignalEngine:
         # rests without a stop, or that the exchange stops returning a row for
         # (skipped every cycle, age cap included), must page — the owner is
         # not the monitoring system (HBARUSDT was found from a screenshot).
+        from src import account_purge as _acct_purge
+        fl.add_predicate(PredicateProbe(
+            name="account_deletions",
+            fn=_acct_purge.probe_overdue,
+            min_streak=1,
+        ))
         from src.venues.coindcx import reconciler as _dcx_rec
 
         fl.add_predicate(PredicateProbe(

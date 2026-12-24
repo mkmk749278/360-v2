@@ -432,6 +432,16 @@ client order id and no reduce-only flag.  Switch: `COINDCX_EXECUTION_ENABLED`
 (default OFF) + owner allow-list; go-live gate is the owner self-test.
 Full design and measurements: `docs/COINDCX_VENUE_PLAN_2026_09_27.md`.
 
+### 4.4c Account deletion
+
+`DELETE /api/account` (api container) revokes both exchange keys, records a
+request in `account_deletions` (`data/lumin.sqlite`), deletes the user row and
+the Firebase sign-in record. The engine then deletes everything under
+`users/{uid}` in Firestore, the CoinDCX records and the paper book
+(`src/account_purge.py`, hourly, `account_purge_enabled`, default OFF). It never
+touches an exchange order. Kept by policy: Play purchases, commissions, backups.
+Read it at `read.account_deletions`.
+
 ### 4.5 Measure — the Autonomous Portfolio (Layers A–G)
 
 Edge lives in `session × regime × strategy` cells, not in a global confidence number.

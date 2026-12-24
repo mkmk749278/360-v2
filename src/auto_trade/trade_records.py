@@ -156,6 +156,14 @@ def _get_conn(db_path: Optional[Any] = None) -> sqlite3.Connection:
         return conn
 
 
+def close_conn(db_path: Any) -> None:
+    """Close and forget one cached connection, so its file can be deleted."""
+    with _conn_lock:
+        conn = _conn_cache.pop(str(Path(db_path).resolve()), None)
+        if conn is not None:
+            conn.close()
+
+
 def reset_for_test() -> None:
     """Close all cached connections — used by tests that swap PAPER_TRADES_DB_PATH.
 

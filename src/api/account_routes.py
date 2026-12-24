@@ -26,11 +26,15 @@ is rejected at the Data Safety review stage.
    re-queries Firestore (which no longer has the key blob → the
    user drops out of ``_active_uids`` naturally).
 
-If step 1 fails, we still attempt step 2 — and log the orphan-blob
-condition loudly so an operator can clean it up manually.  The
-client receives 204 only when ALL three steps succeeded; 503 with a
-specific failure tag otherwise so the client can retry just the
-failed step.
+4. **Everything else** (2026-12-24): the Firebase sign-in record is
+   deleted here, and the trades, dispatch events, CoinDCX records and
+   paper book are deleted by the engine within days
+   (``src/account_purge.py``).  The request is recorded BEFORE the user
+   row goes, because that row is what ties the uid to the user id.
+
+A failure in step 1, or in recording the request, aborts with a 503
+and a specific tag before the user row is touched, so the client can
+simply retry.
 
 **Idempotency.**  Calling DELETE on an already-deleted user returns
 204 (no-op).  The cache invalidation is always safe to re-run.
@@ -170,6 +174,25 @@ def register(
                 detail="user_lookup_failed",
             )
 
+        # ---- Step 1c: record what is still owed (2026-12-24) ----
+        # The row about to go is the only place uid and user_id appear
+        # together, and the purge needs both.  No record, no deletion: a row
+        # deleted without one would strand the trades forever.
+        try:
+            await asyncio.to_thread(
+                _purge_store_prepare, firebase_uid,
+                int(user.user_id) if user is not None else 0,
+            )
+        except Exception:
+            log.exception(
+                "delete_account: could not record the purge request uid={}",
+                firebase_uid,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="purge_request_failed",
+            )
+
         if user is None:
             # Already deleted — idempotent path.  Step 1 ran
             # successfully (or harmlessly no-op'd), step 3 always
@@ -193,6 +216,27 @@ def register(
                     detail="user_row_delete_failed",
                 )
 
+        # ---- Step 2b: the sign-in record, and the go-ahead for the purge ----
+        # Neither can fail the response: the row is gone, so a retry would only
+        # recreate it.  The purge repeats both (``src/account_purge.py``).
+        from src import fail_open
+        from src.api import firebase_auth
+
+        try:
+            await asyncio.to_thread(_purge_store_confirm, firebase_uid)
+        except Exception as exc:
+            fail_open.record("account_routes.purge_confirm", exc)
+            log.exception("delete_account: confirm failed uid={}", firebase_uid)
+        try:
+            if firebase_auth.is_initialised():
+                await asyncio.to_thread(firebase_auth.delete_user, firebase_uid)
+        except Exception as exc:
+            fail_open.record("account_routes.sign_in_delete", exc)
+            log.exception(
+                "delete_account: sign-in record delete failed uid={} — the "
+                "account purge will retry", firebase_uid,
+            )
+
         # ---- Step 3: invalidate the active-uids cache ----
         try:
             signal_dispatch.reset_cache_for_test()
@@ -210,6 +254,18 @@ def register(
             firebase_uid,
         )
         return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def _purge_store_prepare(firebase_uid: str, user_id: int) -> None:
+    from src import account_purge
+
+    account_purge.get_store().prepare(firebase_uid, user_id)
+
+
+def _purge_store_confirm(firebase_uid: str) -> None:
+    from src import account_purge
+
+    account_purge.get_store().confirm(firebase_uid)
 
 
 def _resolve_firebase_uid(identity: Any) -> Any:

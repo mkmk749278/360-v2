@@ -169,6 +169,31 @@ def _symbol_token(signal: Any) -> str:
     return str(getattr(signal, "symbol", "") or "").upper()
 
 
+def delete_book_files(books_dir: Path | str, user_id: int) -> int:
+    """Delete one user's paper book from disk: PnL ledger, trades database (with
+    its WAL files) and daily-PnL bucket.  Returns how many things were removed.
+
+    A module function because the files outlive the registry: with
+    ``PAPER_PER_USER_BOOKS`` off, or after a restart, there is no book in memory
+    and the files are still there.
+    """
+    from src.auto_trade import pnl_history, trade_records
+
+    base = Path(books_dir)
+    pnl = base / f"paper_pnl_user_{int(user_id)}.json"
+    trades = base / f"paper_trades_user_{int(user_id)}.sqlite"
+    trade_records.close_conn(trades)
+    removed = 0
+    for path in (pnl, pnl.with_suffix(pnl.suffix + ".tmp"), trades,
+                 Path(f"{trades}-wal"), Path(f"{trades}-shm")):
+        if path.exists():
+            path.unlink()
+            removed += 1
+    if pnl_history.drop_mode(PaperBookRegistry.pnl_history_mode_for(user_id)):
+        removed += 1
+    return removed
+
+
 class PaperBookRegistry:
     """Lazily holds one :class:`PaperOrderManager` per ``user_id``.
 
@@ -239,6 +264,10 @@ class PaperBookRegistry:
 
     def get_if_exists(self, user_id: int) -> Optional[PaperOrderManager]:
         return self._books.get(int(user_id))
+
+    def forget(self, user_id: int) -> None:
+        """Drop a deleted user's book from memory so it cannot write itself back."""
+        self._books.pop(int(user_id), None)
 
     def all_books(self) -> Dict[int, PaperOrderManager]:
         return dict(self._books)
@@ -532,6 +561,13 @@ class PaperBookFanout:
             "closed_count": closed_count,
             "realised_pnl_total": realised_pnl_total,
         }
+
+    def forget_user(self, user_id: int) -> None:
+        """Stop tracking a deleted user on every open signal."""
+        for signal_id, holders in list(self._holders.items()):
+            holders.pop(int(user_id), None)
+            if not holders:
+                self._holders.pop(signal_id, None)
 
     def reset_state(self) -> None:
         for book in self._registry.all_books().values():

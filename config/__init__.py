@@ -3644,6 +3644,19 @@ POSITION_INDEX_RESYNC_SEC: int = _safe_int("POSITION_INDEX_RESYNC_SEC", "300")
 # disable the loop entirely (the indexes still self-heal on a cache miss).
 CONTROL_INDEX_REBUILD_SEC: int = _safe_int("CONTROL_INDEX_REBUILD_SEC", "1800")
 
+# Account purge (2026-12-24, ``src/account_purge.py``): deletes the trades, paper
+# book and sign-in record of accounts whose owner asked for deletion.  Default
+# OFF like every new background sweep; the owner arms it from ops and watches one
+# cycle on ``read.account_deletions``.  Requests are recorded either way.
+ACCOUNT_PURGE_ENABLED: bool = _safe_bool("ACCOUNT_PURGE_ENABLED", "false")
+ACCOUNT_PURGE_INTERVAL_SEC: int = _safe_int("ACCOUNT_PURGE_INTERVAL_SEC", "3600")
+#: Wait before the first pass: an ID token outlives its account by up to an hour.
+ACCOUNT_PURGE_GRACE_SEC: int = _safe_int("ACCOUNT_PURGE_GRACE_SEC", "86400")
+#: Firestore documents per cycle, spent before each page is read.  200 an hour is
+#: at most 4,800 reads a day, and zero when nobody has asked to be deleted.
+ACCOUNT_PURGE_MAX_DOCS: int = _safe_int("ACCOUNT_PURGE_MAX_DOCS", "200")
+ACCOUNT_PURGE_MAX_JOBS: int = _safe_int("ACCOUNT_PURGE_MAX_JOBS", "5")
+
 # ---------------------------------------------------------------------------
 # Margin-mode enforcement — 2026-06-01 (VTHOUSDT isolated-margin incident)
 # ---------------------------------------------------------------------------
