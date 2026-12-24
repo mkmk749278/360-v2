@@ -1522,7 +1522,9 @@ def _build_registry() -> Dict[str, Tunable]:
                 "+0.739% in the same window); and VOLUME_SURGE_BREAKOUT "
                 "(0 wins in 11 across 11 distinct symbols, p=0.0096). "
                 "MOVER_AVWAP_SCALP SHORT added 2026-09-24 by the owner "
-                "(tape-priced -0.640%/trade, CI [-1.155,-0.143], n=65)."
+                "(tape-priced -0.640%/trade, CI [-1.155,-0.143], n=65). "
+                "FAILED_AUCTION_RECLAIM SHORT added 2026-12-24 by the owner "
+                "(-0.51%/trade, CI [-0.87,-0.14], n=133)."
             ),
             type="str",
             default=RETIRED_PATHS,

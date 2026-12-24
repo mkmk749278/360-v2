@@ -42,7 +42,8 @@ to the levels actually dispatched (docs/SIGNALS_RESEARCH_2026_12_24.md):
   from the dispatched levels, the 0.10–0.35 band the tightened gate refuses
   read −0.09% against −0.13% for the rows it keeps.
 
-The modes are unchanged here; changing them is the owner's call.
+``tp_room`` went to shadow and the chase budget back to 0.35 the same day, on
+the owner's word.
 
 Every other split the dig turned up ships **shadow** — measured on every
 candidate, enforcing nothing, one ops switch from live. They are weaker, and
@@ -194,7 +195,7 @@ RULES: Tuple[Rule, ...] = (
     Rule(
         "tp_room", "TP1 at least 1.6× the stop (QCB long, FAR both sides)",
         frozenset({(_QCB, "LONG"), (_FAR, "LONG"), (_FAR, "SHORT")}),
-        _tp_room, MODE_ENFORCE,
+        _tp_room, MODE_SHADOW,
         "WITHDRAWN 2026-12-24: the rows under 1.6× were trades the engine had "
         "averaged down (624 of 625), so the ratio was a result of losing, not "
         "a cause. Never rejected a live candidate.",

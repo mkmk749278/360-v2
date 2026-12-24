@@ -1,7 +1,7 @@
 # Signals research, 24 December 2026
 
 Question (owner): where can the engine's signals be refined?
-Nothing here changes what subscribers receive. The decisions are listed at the end.
+The decisions it led to are at the end.
 
 ## Data and method
 
@@ -81,9 +81,13 @@ against −0.047% for dropping nothing. Removing break-even does not help (−0.
   understate the stop. This study does not use it.
 - 19 and 20 Dec have no signals: the VPS was unreachable.
 
-## Owner decisions (none applied)
+## Owner decisions (approved 24 December, all applied)
 
-1. Chase gate back to 0.35 (`dispatch_staleness_v2_toward_tp_max_frac`).
-2. FAILED_AUCTION_RECLAIM SHORT to the dark feed.
-3. Stop averaging down in the signal record, or publish the dispatched entry.
+1. Chase gate back to 0.35.
+2. FAILED_AUCTION_RECLAIM SHORT retired to the dark feed.
+3. Averaging down switched off (`SIGNAL_AVERAGING_ENABLED`, default false).
 4. `tp_room` to shadow.
+
+A value stored from ops outlives a changed default. `read.dispatch_refinement`
+shows the chase limit and rule modes in force; `read.path_scorecard` shows the
+retired list.

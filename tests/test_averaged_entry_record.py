@@ -6,6 +6,8 @@ to the live gates on that basis (docs/SIGNALS_RESEARCH_2026_12_24.md).
 """
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pytest
 
 from src import entry_fidelity
@@ -82,3 +84,35 @@ def test_the_census_counts_averaged_and_never_asked_apart():
         {**row, "averaged": False}, row,
     ])
     assert (out["averaged_rows"], out["averaged_unknown"]) == (1, 1)
+
+
+@pytest.mark.parametrize("switch, averaged", [(False, False), (True, True)])
+async def test_the_monitor_averages_only_when_switched_on(monkeypatch, switch, averaged):
+    """Owner, 2026-12-24: a signal keeps the levels it was sent with."""
+    from unittest.mock import MagicMock
+
+    from src import trade_monitor as tm
+
+    monkeypatch.setattr(tm, "SIGNAL_AVERAGING_ENABLED", switch)
+    # The zone and momentum checks have their own tests; this one is the switch.
+    monkeypatch.setattr(tm, "check_dca_entry", lambda **kw: 98.5)
+    sig = _sig(current_price=98.5, signal_id="S1", tp3=112.0,
+               dca_zone_lower=97.9, dca_zone_upper=99.1)
+    sig.original_sl_distance = 3.0
+    sig.timestamp -= timedelta(hours=1)  # past the minimum lifespan
+    store = MagicMock()
+    store.get_candles.return_value = None
+    store.ticks = {"AAAUSDT": [{"price": 98.5}]}
+    monitor = tm.TradeMonitor(
+        data_store=store, get_active_signals=lambda: {"S1": sig},
+        remove_signal=lambda sid: None, update_signal=MagicMock(),
+    )
+    await monitor._evaluate_signal(sig)
+    assert sig.entry_2_filled is averaged
+    assert (sig.entry == 100.0 and sig.tp1 == 106.0) is (not averaged)
+
+
+def test_averaging_ships_off():
+    import config
+
+    assert config.SIGNAL_AVERAGING_ENABLED is False

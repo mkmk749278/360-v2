@@ -464,8 +464,13 @@ def _dispatch_refinement(ctx: Ctx) -> Dict[str, Any]:
     # at the same reject sites. The first cut read the scanner's dict and
     # showed 0 in production (2026-12-10).
     counters = dispatch_refinement.gate_counts()
+    from src.staleness_v2 import StalenessV2Params
+
     out["chase_gate"] = {
         "reported": True,
+        # The value the gate is using now: a value stored from ops outlives a
+        # changed default, and nothing else on this page would show it.
+        "max_frac_in_force": StalenessV2Params.from_config().toward_tp_max_frac,
         "rejected_by_setup": {
             k.split(":", 1)[1]: v for k, v in counters.items()
             if k.startswith("dispatch_chase:")

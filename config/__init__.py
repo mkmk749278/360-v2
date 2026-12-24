@@ -1120,6 +1120,15 @@ MOVER_PROMOTION_MAX_PAIRS: int = _safe_int("MOVER_PROMOTION_MAX_PAIRS", "30")
 # so it changes which signals emit.
 MOVER_RETENTION_ENFORCE: bool = _safe_bool("MOVER_RETENTION_ENFORCE", "false")
 
+# ---- Averaging down in the signal record (2026-12-24, owner: off) -------- #
+# ``src/dca.py`` adds a second entry to a losing signal and rewrites its entry,
+# stop distance and TP1. No user's position does that, so the published result
+# was not one a subscriber could get (+0.12% a trade against -0.12% at one entry,
+# 4,441 signals). OFF: a signal keeps the levels it was sent with, in the feed,
+# the closed record and the paper books. A signal already averaged when this
+# ships closes as it was.
+SIGNAL_AVERAGING_ENABLED: bool = _safe_bool("SIGNAL_AVERAGING_ENABLED", "false")
+
 # ---- Path retirement (2026-08-13) --------------------------------------- #
 # Stop DELIVERING a (setup_class, side) that the delivered book measures as a
 # loser, while the dark lane keeps measuring it. Default ON: the owner signed
@@ -1130,7 +1139,8 @@ PATH_RETIREMENT_ENABLED: bool = _safe_bool("PATH_RETIREMENT_ENABLED", "true")
 # Comma-separated SETUP:SIDE. Empty retires nothing — a real value, not unset.
 RETIRED_PATHS: str = os.getenv(
     "RETIRED_PATHS",
-    "MOVER_TREND_PULLBACK:SHORT,VOLUME_SURGE_BREAKOUT:*,MOVER_AVWAP_SCALP:SHORT",
+    "MOVER_TREND_PULLBACK:SHORT,VOLUME_SURGE_BREAKOUT:*,MOVER_AVWAP_SCALP:SHORT,"
+    "FAILED_AUCTION_RECLAIM:SHORT",
 ).strip()
 #: Re-seed a promoted mover's candles when its 1m data is older than this many
 #: seconds (2026-07-10).  Promoted movers sit outside the WS kline subscription
@@ -1543,18 +1553,14 @@ DISPATCH_STALENESS_V2_TOWARD_SL_MAX_FRAC: float = _safe_float(
     "DISPATCH_STALENESS_V2_TOWARD_SL_MAX_FRAC", "0.40"
 )
 #: Max favourable drift toward TP1, as a fraction of the entry→TP1 distance.
-#: Was 0.35 until 2026-12-10. Re-scored at the user's FILL (entry_fidelity,
-#: break-even at the fill), 2026-09 → 12-09, the closed book split cleanly on
-#: this quantity: drift under 0.10 of TP1 +0.15%/trade (n 2,350, day CI
-#: +0.03..+0.28), 0.10 or more −0.49% (n 1,075, CI −0.71..−0.28); the same
-#: split in absolute terms (0.15%) held in every month Sep–Dec and in both
-#: halves. Owner signed off live, 2026-12-10. The 2026-09-07 tape study found
-#: the opposite on Aug 7–Sep 6 (~600 rows) — see ACTIVE_CONTEXT 2026-12-10;
-#: chase rejections are stamped in the suppression audit as `dispatch_chase`,
-#: anchored at the price a user could have filled, so the gate keeps earning
-#: its place on forward data.
+#: 0.35, then 0.10 from 2026-12-10, and back to 0.35 on 2026-12-24 (owner). The
+#: tightening rested on averaged-down trades: the record's entry was the average,
+#: so the averaging read as price running before the fill. Replayed from the
+#: levels sent, the 0.10–0.35 band did no worse than what the gate kept
+#: (docs/SIGNALS_RESEARCH_2026_12_24.md). Refusals are stamped `dispatch_chase`
+#: in the suppression audit, anchored at the price a user could have filled.
 DISPATCH_STALENESS_V2_TOWARD_TP_MAX_FRAC: float = _safe_float(
-    "DISPATCH_STALENESS_V2_TOWARD_TP_MAX_FRAC", "0.10"
+    "DISPATCH_STALENESS_V2_TOWARD_TP_MAX_FRAC", "0.35"
 )
 
 # ── Dispatch refinement — per-path rules at the enqueue choke point (2026-12-10)

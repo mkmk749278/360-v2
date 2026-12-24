@@ -80,7 +80,15 @@ def test_no_other_path_is_touched():
     for s in ("TREND_PULLBACK_EMA", "MEAN_REVERT",
               "LIQUIDITY_SWEEP_REVERSAL", "FAILED_AUCTION_RECLAIM"):
         for side in ("LONG", "SHORT"):
+            if (s, side) == ("FAILED_AUCTION_RECLAIM", "SHORT"):
+                continue  # retired 2026-12-24, asserted below
             assert pr.reason_for(s, side) is None, f"{s}:{side}"
+
+
+def test_far_short_is_retired_and_far_long_is_not():
+    assert pr.reason_for("FAILED_AUCTION_RECLAIM", "SHORT") == \
+        "retired:FAILED_AUCTION_RECLAIM:SHORT"
+    assert pr.reason_for("FAILED_AUCTION_RECLAIM", "LONG") is None
 
 
 def test_an_unlabelled_candidate_is_not_retired():
