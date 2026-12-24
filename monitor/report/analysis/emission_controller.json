@@ -241,7 +241,7 @@
       "MOVER_AVWAP_SCALP|suppress_negative": 412,
       "QUIET_COMPRESSION_BREAK|suppress_negative": 848,
       "TREND_PULLBACK_EMA|min_samples": 6452,
-      "FAILED_AUCTION_RECLAIM|min_samples": 1745,
+      "FAILED_AUCTION_RECLAIM|min_samples": 6535,
       "SR_FLIP_RETEST|min_samples": 4725,
       "LIQUIDITY_SWEEP_REVERSAL|min_samples": 6464,
       "VOLUME_SURGE_BREAKOUT|suppress_negative": 2251,
@@ -251,7 +251,7 @@
       "MEAN_REVERT|min_samples": 6455,
       "QUIET_COMPRESSION_BREAK|min_samples": 6482
     },
-    "cycle": 6527
+    "cycle": 6571
   },
   "ledger": [
     {
@@ -1863,6 +1863,32 @@
       "verdict": "LOWER",
       "ev_per_suppression_r": null,
       "n": 29,
+      "routable": true
+    },
+    {
+      "strategy": "FAILED_AUCTION_RECLAIM",
+      "param": "min_samples",
+      "old": 30,
+      "new": 25,
+      "applied": true,
+      "status": "PROMOTED",
+      "reason": "stable+bar+grace → promote (strong_cell_n=24)",
+      "verdict": "LOWER",
+      "ev_per_suppression_r": null,
+      "n": 24,
+      "routable": true
+    },
+    {
+      "strategy": "FAILED_AUCTION_RECLAIM",
+      "param": "min_samples",
+      "old": 25,
+      "new": 30,
+      "applied": true,
+      "status": "PROMOTED",
+      "reason": "stable+bar+grace → promote (strong_cell_n=24)",
+      "verdict": "RAISE",
+      "ev_per_suppression_r": null,
+      "n": 24,
       "routable": true
     }
   ],

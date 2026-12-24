@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-23T06:29:36.886180+00:00",
-  "generated_at_ts": 1798007376.8861804,
+  "generated_at": "2026-12-24T06:39:05.302699+00:00",
+  "generated_at_ts": 1798094345.3026993,
   "lookback_hours": 24,
   "channel": "360_SCALP",
-  "git_sha": "44d87d41053fea2cf5964b403da48427b2f54f25",
+  "git_sha": "35224b312e6606a9abe3c95d143d674cfcb9d6f6",
   "source": "vps-monitor/analysis_bundle",
   "note": "Secretless engine dead-drop. Live tunable values + profit exit-replay come from ops GET /api/v1/analysis-bundle (they need the ops-only simulator).",
   "artifacts": [
@@ -15,8 +15,8 @@
     "analysis/emission_controller.json"
   ],
   "counts": {
-    "strategy_matrix_cells": 3106,
-    "strategy_matrix_scored_cells": 502,
+    "strategy_matrix_cells": 3781,
+    "strategy_matrix_scored_cells": 625,
     "performance_setups": 16,
     "suppression_gates": 0
   },
@@ -74,6 +74,13 @@
         "verdict": "NEGATIVE"
       },
       {
+        "strategy": "MOVER_AVWAP_SCALP",
+        "context_key": "OVERLAP/DISTRIBUTION/NORMAL/BTC_NEUTRAL/MIDCAP",
+        "edge_r": -1.3107976755871638,
+        "n": 28,
+        "verdict": "NEGATIVE"
+      },
+      {
         "strategy": "MOVER_TREND_PULLBACK",
         "context_key": "OFF_HOURS/QUIET/COMPRESSED/BTC_NEUTRAL/MAJOR",
         "edge_r": -1.264107488378915,
@@ -85,13 +92,6 @@
         "context_key": "OVERLAP/RANGE/NORMAL/BTC_NEUTRAL/ALTCOIN",
         "edge_r": -1.2346456746673105,
         "n": 21,
-        "verdict": "NEGATIVE"
-      },
-      {
-        "strategy": "DIVERGENCE_CONTINUATION",
-        "context_key": "OFF_HOURS/MARKUP/CASCADE/BTC_RISING/ALTCOIN",
-        "edge_r": -1.1874999999999998,
-        "n": 30,
         "verdict": "NEGATIVE"
       }
     ],
