@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-24T06:39:05.302699+00:00",
-  "generated_at_ts": 1798094345.3026993,
+  "generated_at": "2026-12-25T06:54:14.850857+00:00",
+  "generated_at_ts": 1798181654.8508568,
   "lookback_hours": 24,
   "channel": "360_SCALP",
-  "git_sha": "35224b312e6606a9abe3c95d143d674cfcb9d6f6",
+  "git_sha": "fee09bc1bca2131a7c4c13b3161011d6c388c01e",
   "source": "vps-monitor/analysis_bundle",
   "note": "Secretless engine dead-drop. Live tunable values + profit exit-replay come from ops GET /api/v1/analysis-bundle (they need the ops-only simulator).",
   "artifacts": [
@@ -15,8 +15,8 @@
     "analysis/emission_controller.json"
   ],
   "counts": {
-    "strategy_matrix_cells": 3781,
-    "strategy_matrix_scored_cells": 625,
+    "strategy_matrix_cells": 4673,
+    "strategy_matrix_scored_cells": 808,
     "performance_setups": 16,
     "suppression_gates": 0
   },
@@ -74,24 +74,24 @@
         "verdict": "NEGATIVE"
       },
       {
-        "strategy": "MOVER_AVWAP_SCALP",
-        "context_key": "OVERLAP/DISTRIBUTION/NORMAL/BTC_NEUTRAL/MIDCAP",
-        "edge_r": -1.3107976755871638,
-        "n": 28,
-        "verdict": "NEGATIVE"
-      },
-      {
-        "strategy": "MOVER_TREND_PULLBACK",
-        "context_key": "OFF_HOURS/QUIET/COMPRESSED/BTC_NEUTRAL/MAJOR",
-        "edge_r": -1.264107488378915,
+        "strategy": "MOVER_TREND_PULLBACK@SAREXIT",
+        "context_key": "NY/DISTRIBUTION/NORMAL/BTC_RISING",
+        "edge_r": -1.3978817378791277,
         "n": 15,
         "verdict": "NEGATIVE"
       },
       {
-        "strategy": "SR_FLIP_RETEST",
-        "context_key": "OVERLAP/RANGE/NORMAL/BTC_NEUTRAL/ALTCOIN",
-        "edge_r": -1.2346456746673105,
-        "n": 21,
+        "strategy": "SHADOW_RANGE_FADE",
+        "context_key": "ASIA/MARKUP/NORMAL/BTC_RISING",
+        "edge_r": -1.322604544641567,
+        "n": 16,
+        "verdict": "NEGATIVE"
+      },
+      {
+        "strategy": "MOVER_AVWAP_SCALP",
+        "context_key": "OVERLAP/DISTRIBUTION/NORMAL/BTC_NEUTRAL/MIDCAP",
+        "edge_r": -1.3107976755871638,
+        "n": 28,
         "verdict": "NEGATIVE"
       }
     ],
