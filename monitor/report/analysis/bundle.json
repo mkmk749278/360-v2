@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-25T06:54:14.850857+00:00",
-  "generated_at_ts": 1798181654.8508568,
+  "generated_at": "2026-12-26T06:34:37.018645+00:00",
+  "generated_at_ts": 1798266877.0186453,
   "lookback_hours": 24,
   "channel": "360_SCALP",
   "git_sha": "fee09bc1bca2131a7c4c13b3161011d6c388c01e",
@@ -15,8 +15,8 @@
     "analysis/emission_controller.json"
   ],
   "counts": {
-    "strategy_matrix_cells": 4673,
-    "strategy_matrix_scored_cells": 808,
+    "strategy_matrix_cells": 5058,
+    "strategy_matrix_scored_cells": 904,
     "performance_setups": 16,
     "suppression_gates": 0
   },
@@ -52,7 +52,7 @@
       },
       {
         "strategy": "MOVER_AVWAP_SCALP",
-        "context_key": "NY/VOLATILE_EXPANSION/CASCADE/BTC_NEUTRAL",
+        "context_key": "NY/VOLATILE_EXPANSION/CASCADE/BTC_NEUTRAL/ALTCOIN",
         "edge_r": 1.2332625055401494,
         "n": 50,
         "verdict": "STRONG"
@@ -63,6 +63,13 @@
         "strategy": "LIQUIDITY_SWEEP_REVERSAL",
         "context_key": "LONDON/DISTRIBUTION/EXPANDED/BTC_NEUTRAL/ALTCOIN",
         "edge_r": -1.5118240274789447,
+        "n": 15,
+        "verdict": "NEGATIVE"
+      },
+      {
+        "strategy": "MOVER_TREND_PULLBACK@SAREXIT",
+        "context_key": "LONDON/DISTRIBUTION/EXPANDED/BTC_RISING",
+        "edge_r": -1.455827806852863,
         "n": 15,
         "verdict": "NEGATIVE"
       },
@@ -81,17 +88,10 @@
         "verdict": "NEGATIVE"
       },
       {
-        "strategy": "SHADOW_RANGE_FADE",
-        "context_key": "ASIA/MARKUP/NORMAL/BTC_RISING",
-        "edge_r": -1.322604544641567,
-        "n": 16,
-        "verdict": "NEGATIVE"
-      },
-      {
-        "strategy": "MOVER_AVWAP_SCALP",
-        "context_key": "OVERLAP/DISTRIBUTION/NORMAL/BTC_NEUTRAL/MIDCAP",
-        "edge_r": -1.3107976755871638,
-        "n": 28,
+        "strategy": "TREND_PULLBACK_EMA",
+        "context_key": "NY/QUIET/EXPANDED/BTC_RISING/MIDCAP",
+        "edge_r": -1.271533700137545,
+        "n": 23,
         "verdict": "NEGATIVE"
       }
     ],
