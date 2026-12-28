@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-27T06:25:45.755108+00:00",
-  "generated_at_ts": 1798352745.755108,
+  "generated_at": "2026-12-28T07:19:54.211995+00:00",
+  "generated_at_ts": 1798442394.211995,
   "lookback_hours": 24,
   "channel": "360_SCALP",
   "git_sha": "fee09bc1bca2131a7c4c13b3161011d6c388c01e",
@@ -15,8 +15,8 @@
     "analysis/emission_controller.json"
   ],
   "counts": {
-    "strategy_matrix_cells": 5393,
-    "strategy_matrix_scored_cells": 1014,
+    "strategy_matrix_cells": 6108,
+    "strategy_matrix_scored_cells": 1146,
     "performance_setups": 16,
     "suppression_gates": 0
   },
@@ -60,9 +60,9 @@
     ],
     "weakest_cells": [
       {
-        "strategy": "MOVER_TREND_PULLBACK@SAREXIT",
-        "context_key": "LONDON/DISTRIBUTION/EXPANDED/BTC_RISING",
-        "edge_r": -1.455827806852863,
+        "strategy": "MOVER_TREND_PULLBACK@TUNED",
+        "context_key": "ASIA/MARKDOWN/COMPRESSED/BTC_FALLING",
+        "edge_r": -3.2943867616238345,
         "n": 15,
         "verdict": "NEGATIVE"
       },
@@ -82,9 +82,9 @@
       },
       {
         "strategy": "MOVER_TREND_PULLBACK@SAREXIT",
-        "context_key": "NY/DISTRIBUTION/NORMAL/BTC_RISING",
-        "edge_r": -1.3235935757770005,
-        "n": 16,
+        "context_key": "LONDON/DISTRIBUTION/EXPANDED/BTC_RISING",
+        "edge_r": -1.311015500076911,
+        "n": 17,
         "verdict": "NEGATIVE"
       },
       {
