@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-28T07:19:54.211995+00:00",
-  "generated_at_ts": 1798442394.211995,
+  "generated_at": "2026-12-29T07:42:00.564116+00:00",
+  "generated_at_ts": 1798530120.564116,
   "lookback_hours": 24,
   "channel": "360_SCALP",
   "git_sha": "fee09bc1bca2131a7c4c13b3161011d6c388c01e",
@@ -15,8 +15,8 @@
     "analysis/emission_controller.json"
   ],
   "counts": {
-    "strategy_matrix_cells": 6108,
-    "strategy_matrix_scored_cells": 1146,
+    "strategy_matrix_cells": 6634,
+    "strategy_matrix_scored_cells": 1360,
     "performance_setups": 16,
     "suppression_gates": 0
   },
@@ -51,10 +51,10 @@
         "verdict": "STRONG"
       },
       {
-        "strategy": "FAILED_AUCTION_RECLAIM",
-        "context_key": "ASIA/QUIET/COMPRESSED/BTC_NEUTRAL/MIDCAP",
-        "edge_r": 1.1937171343910131,
-        "n": 17,
+        "strategy": "MOVER_TREND_PULLBACK",
+        "context_key": "OFF_HOURS/VOLATILE_EXPANSION/NORMAL/BTC_NEUTRAL",
+        "edge_r": 1.1965454339555275,
+        "n": 50,
         "verdict": "STRONG"
       }
     ],
@@ -62,8 +62,8 @@
       {
         "strategy": "MOVER_TREND_PULLBACK@TUNED",
         "context_key": "ASIA/MARKDOWN/COMPRESSED/BTC_FALLING",
-        "edge_r": -3.2943867616238345,
-        "n": 15,
+        "edge_r": -3.087522438108947,
+        "n": 16,
         "verdict": "NEGATIVE"
       },
       {
@@ -81,17 +81,17 @@
         "verdict": "NEGATIVE"
       },
       {
+        "strategy": "TREND_PULLBACK_EMA",
+        "context_key": "LONDON/QUIET/COMPRESSED/BTC_FALLING/ALTCOIN",
+        "edge_r": -1.3482973342627649,
+        "n": 19,
+        "verdict": "NEGATIVE"
+      },
+      {
         "strategy": "MOVER_TREND_PULLBACK@SAREXIT",
         "context_key": "LONDON/DISTRIBUTION/EXPANDED/BTC_RISING",
         "edge_r": -1.311015500076911,
         "n": 17,
-        "verdict": "NEGATIVE"
-      },
-      {
-        "strategy": "SR_FLIP_RETEST",
-        "context_key": "LONDON/MARKDOWN/NORMAL/BTC_NEUTRAL/ALTCOIN",
-        "edge_r": -1.2999999999999952,
-        "n": 15,
         "verdict": "NEGATIVE"
       }
     ],
