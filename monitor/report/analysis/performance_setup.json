@@ -1,57 +1,57 @@
 [
   {
     "setup": "MOVER_TREND_PULLBACK",
-    "n": 3978,
-    "wins": 1337,
-    "losses": 1598,
-    "neutral": 1043,
-    "win_rate_pct": 33.6,
-    "avg_pnl_pct": 0.2659
+    "n": 3999,
+    "wins": 1339,
+    "losses": 1614,
+    "neutral": 1046,
+    "win_rate_pct": 33.5,
+    "avg_pnl_pct": 0.2533
   },
   {
     "setup": "QUIET_COMPRESSION_BREAK",
-    "n": 888,
-    "wins": 259,
-    "losses": 398,
-    "neutral": 231,
-    "win_rate_pct": 29.2,
-    "avg_pnl_pct": 0.1699
+    "n": 895,
+    "wins": 262,
+    "losses": 401,
+    "neutral": 232,
+    "win_rate_pct": 29.3,
+    "avg_pnl_pct": 0.1751
   },
   {
     "setup": "FAILED_AUCTION_RECLAIM",
-    "n": 595,
+    "n": 596,
     "wins": 142,
     "losses": 267,
-    "neutral": 186,
-    "win_rate_pct": 23.9,
+    "neutral": 187,
+    "win_rate_pct": 23.8,
     "avg_pnl_pct": -0.0107
   },
   {
     "setup": "MOVER_AVWAP_SCALP",
-    "n": 482,
+    "n": 485,
     "wins": 130,
-    "losses": 201,
-    "neutral": 151,
-    "win_rate_pct": 27.0,
-    "avg_pnl_pct": -0.037
+    "losses": 203,
+    "neutral": 152,
+    "win_rate_pct": 26.8,
+    "avg_pnl_pct": -0.0433
   },
   {
     "setup": "DIVERGENCE_CONTINUATION",
-    "n": 352,
-    "wins": 134,
-    "losses": 154,
+    "n": 355,
+    "wins": 135,
+    "losses": 156,
     "neutral": 64,
-    "win_rate_pct": 38.1,
-    "avg_pnl_pct": 0.0385
+    "win_rate_pct": 38.0,
+    "avg_pnl_pct": 0.0355
   },
   {
     "setup": "LIQUIDITY_SWEEP_REVERSAL",
-    "n": 323,
-    "wins": 99,
-    "losses": 156,
+    "n": 327,
+    "wins": 100,
+    "losses": 159,
     "neutral": 68,
-    "win_rate_pct": 30.7,
-    "avg_pnl_pct": -0.0408
+    "win_rate_pct": 30.6,
+    "avg_pnl_pct": -0.0529
   },
   {
     "setup": "SR_FLIP_RETEST",
@@ -64,21 +64,21 @@
   },
   {
     "setup": "BREAKDOWN_SHORT",
-    "n": 118,
-    "wins": 40,
-    "losses": 46,
+    "n": 120,
+    "wins": 41,
+    "losses": 47,
     "neutral": 32,
-    "win_rate_pct": 33.9,
-    "avg_pnl_pct": 0.7207
+    "win_rate_pct": 34.2,
+    "avg_pnl_pct": 0.7758
   },
   {
     "setup": "TREND_PULLBACK_EMA",
-    "n": 89,
+    "n": 90,
     "wins": 23,
     "losses": 34,
-    "neutral": 32,
-    "win_rate_pct": 25.8,
-    "avg_pnl_pct": 0.0432
+    "neutral": 33,
+    "win_rate_pct": 25.6,
+    "avg_pnl_pct": 0.0427
   },
   {
     "setup": "MEAN_REVERT",

@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-31T07:10:28.449393+00:00",
-  "generated_at_ts": 1798701028.449393,
+  "generated_at": "2027-01-01T07:33:34.731060+00:00",
+  "generated_at_ts": 1798788814.7310598,
   "lookback_hours": 24,
   "channel": "360_SCALP",
   "git_sha": "fee09bc1bca2131a7c4c13b3161011d6c388c01e",
@@ -15,8 +15,8 @@
     "analysis/emission_controller.json"
   ],
   "counts": {
-    "strategy_matrix_cells": 7506,
-    "strategy_matrix_scored_cells": 1697,
+    "strategy_matrix_cells": 7736,
+    "strategy_matrix_scored_cells": 1791,
     "performance_setups": 16,
     "suppression_gates": 0
   },
@@ -25,8 +25,8 @@
       {
         "strategy": "MOVER_TREND_PULLBACK@SAREXIT",
         "context_key": "ASIA/VOLATILE_EXPANSION/NORMAL/BTC_NEUTRAL",
-        "edge_r": 2.7129530607738492,
-        "n": 35,
+        "edge_r": 2.279917973768466,
+        "n": 39,
         "verdict": "STRONG"
       },
       {
@@ -67,6 +67,20 @@
         "verdict": "NEGATIVE"
       },
       {
+        "strategy": "LIQUIDITY_SWEEP_REVERSAL",
+        "context_key": "OVERLAP/ACCUMULATION/NORMAL/BTC_NEUTRAL/ALTCOIN",
+        "edge_r": -1.6212591172257955,
+        "n": 15,
+        "verdict": "NEGATIVE"
+      },
+      {
+        "strategy": "LIQUIDITY_SWEEP_REVERSAL",
+        "context_key": "OVERLAP/ACCUMULATION/NORMAL/BTC_NEUTRAL",
+        "edge_r": -1.6212591172257955,
+        "n": 15,
+        "verdict": "NEGATIVE"
+      },
+      {
         "strategy": "TREND_PULLBACK_EMA",
         "context_key": "LONDON/QUIET/COMPRESSED/BTC_FALLING/ALTCOIN",
         "edge_r": -1.3482973342627649,
@@ -78,20 +92,6 @@
         "context_key": "LONDON/RANGE/NORMAL/BTC_FALLING/MIDCAP",
         "edge_r": -1.3398023994354344,
         "n": 15,
-        "verdict": "NEGATIVE"
-      },
-      {
-        "strategy": "FUNDING_EXTREME_SIGNAL",
-        "context_key": "LONDON/RANGE/NORMAL/BTC_FALLING",
-        "edge_r": -1.3398023994354344,
-        "n": 15,
-        "verdict": "NEGATIVE"
-      },
-      {
-        "strategy": "LIQUIDITY_SWEEP_REVERSAL",
-        "context_key": "ASIA/ACCUMULATION/NORMAL/BTC_FALLING/ALTCOIN",
-        "edge_r": -1.3355270423708963,
-        "n": 34,
         "verdict": "NEGATIVE"
       }
     ],

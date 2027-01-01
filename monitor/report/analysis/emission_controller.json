@@ -35,7 +35,7 @@
       },
       "DIVERGENCE_CONTINUATION": {
         "suppress_negative": false,
-        "min_samples": 20
+        "min_samples": null
       },
       "POST_DISPLACEMENT_CONTINUATION": {
         "suppress_negative": null,
@@ -43,7 +43,7 @@
       },
       "TREND_PULLBACK_EMA": {
         "suppress_negative": false,
-        "min_samples": 25
+        "min_samples": null
       },
       "QUIET_COMPRESSION_BREAK": {
         "suppress_negative": false,
@@ -240,18 +240,18 @@
       "TREND_PULLBACK_EMA|suppress_negative": 362,
       "MOVER_AVWAP_SCALP|suppress_negative": 412,
       "QUIET_COMPRESSION_BREAK|suppress_negative": 848,
-      "TREND_PULLBACK_EMA|min_samples": 6452,
+      "TREND_PULLBACK_EMA|min_samples": 6881,
       "FAILED_AUCTION_RECLAIM|min_samples": 6535,
       "SR_FLIP_RETEST|min_samples": 4725,
       "LIQUIDITY_SWEEP_REVERSAL|min_samples": 6663,
       "VOLUME_SURGE_BREAKOUT|suppress_negative": 2251,
       "FAILED_AUCTION_RECLAIM|suppress_negative": 5373,
       "FUNDING_EXTREME_SIGNAL|suppress_negative": 5158,
-      "DIVERGENCE_CONTINUATION|min_samples": 6448,
+      "DIVERGENCE_CONTINUATION|min_samples": 6897,
       "MEAN_REVERT|min_samples": 6455,
       "QUIET_COMPRESSION_BREAK|min_samples": 6806
     },
-    "cycle": 6875
+    "cycle": 6920
   },
   "ledger": [
     {
@@ -2020,6 +2020,45 @@
       "ev_per_suppression_r": null,
       "n": 16,
       "routable": true
+    },
+    {
+      "strategy": "TREND_PULLBACK_EMA",
+      "param": "min_samples",
+      "old": 25,
+      "new": 30,
+      "applied": true,
+      "status": "PROMOTED",
+      "reason": "stable+bar+grace → promote (strong_cell_n=50)",
+      "verdict": "RAISE",
+      "ev_per_suppression_r": null,
+      "n": 50,
+      "routable": true
+    },
+    {
+      "strategy": "DIVERGENCE_CONTINUATION",
+      "param": "min_samples",
+      "old": 20,
+      "new": 25,
+      "applied": true,
+      "status": "PROMOTED",
+      "reason": "stable+bar+grace → promote (strong_cell_n=44)",
+      "verdict": "RAISE",
+      "ev_per_suppression_r": null,
+      "n": 44,
+      "routable": true
+    },
+    {
+      "strategy": "DIVERGENCE_CONTINUATION",
+      "param": "min_samples",
+      "old": 25,
+      "new": 30,
+      "applied": true,
+      "status": "PROMOTED",
+      "reason": "stable+bar+grace → promote (strong_cell_n=44)",
+      "verdict": "RAISE",
+      "ev_per_suppression_r": null,
+      "n": 44,
+      "routable": true
     }
   ],
   "pending": [],
@@ -2051,15 +2090,13 @@
       "suppress_negative": false
     },
     "DIVERGENCE_CONTINUATION": {
-      "suppress_negative": false,
-      "min_samples": 20
+      "suppress_negative": false
     },
     "POST_DISPLACEMENT_CONTINUATION": {
       "min_samples": 15
     },
     "TREND_PULLBACK_EMA": {
-      "suppress_negative": false,
-      "min_samples": 25
+      "suppress_negative": false
     },
     "QUIET_COMPRESSION_BREAK": {
       "suppress_negative": false
